@@ -2,6 +2,8 @@
 
 > **Trust is what you sell in Japan.**
 
+**Databricks Genie デモの再現手順書（日本語）: [README_JA.md](README_JA.md)** ／ データ説明: [docs/データ説明.md](docs/データ説明.md)
+
 In Japanese retail finance, a number without a source is worthless. FinSage is built around that single principle: every figure it returns is traceable to the exact SEC filing, fiscal year, and section it came from. It is a production-grade **agentic financial-intelligence system** that turns **80,000+ pages** of raw SEC filings into a **function-calling AI agent** that reasons like an analyst and cites like an auditor.
 
 FinSage is not a thin wrapper around a chat model. It is a **governed reasoning system** — a tool-using agent with an owned orchestration loop, a retrieval-augmented generation (RAG) stack, hard hallucination controls, full MLflow tracing, and an offline evaluation harness that scores every deployed version against a locked gold set. The Medallion data pipeline underneath exists for one reason: to feed the agent audited, citation-grade evidence.
