@@ -7,6 +7,10 @@ command:
   - "8000"
 
 env:
+  - name: FINSAGE_BACKEND
+    value: "genie"
+  - name: FINSAGE_GENIE_SPACE_ID
+    valueFrom: genie-space
   - name: FINSAGE_AGENT_ENDPOINT
     value: "finsage_agent_endpoint"
   - name: DATABRICKS_WAREHOUSE_ID

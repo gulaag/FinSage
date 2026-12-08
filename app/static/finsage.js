@@ -53,6 +53,13 @@ const threadList    = document.getElementById("threadList");
 const canvasScroll  = canvas.parentElement;
 let modalRequestSeq = 0;
 
+// ────── Backend selection (genie | agent), reported by /api/info ──────
+let FINSAGE_BACKEND = "agent";
+const backendReady = fetch("/api/info")
+  .then(r => r.json())
+  .then(d => { FINSAGE_BACKEND = d.backend || "agent"; })
+  .catch(() => {});
+
 // ────── State ──────
 function makeThreadId() {
   return `t-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -67,6 +74,7 @@ function freshThread() {
     createdAt: Date.now(),
     inflight: false,
     requestSeq: 0,
+    conversationId: null,
   };
 }
 
@@ -695,6 +703,8 @@ function renderThread() {
           FinSage is consulting the filings…
         </div>
       `;
+    } else if (ex.asstMsg && ex.asstMsg.genie) {
+      aHtml = renderGenieExchange(ex.asstMsg, exid);
     } else if (ex.asstMsg && ex.asstMsg.error) {
       aHtml = `<div class="fs-error">${escapeHtml(ex.asstMsg.error)}</div>`;
     } else if (ex.asstMsg) {
@@ -731,7 +741,13 @@ function renderThread() {
   } else {
     topbarTicker.style.display = "none";
   }
-  if (asstMsg && asstMsg.citations && asstMsg.citations.length) {
+  if (asstMsg && asstMsg.genie) {
+    const filings = new Set();
+    (asstMsg.steps || []).forEach(s => (s.paragraphs || []).forEach(p => filings.add(p.filing_id)));
+    topbarStatus.style.display = filings.size ? "" : "none";
+    topbarStatus.querySelector(".text").textContent =
+      `${filings.size} filing${filings.size !== 1 ? "s" : ""} cited`;
+  } else if (asstMsg && asstMsg.citations && asstMsg.citations.length) {
     const filings = new Set();
     asstMsg.citations.forEach(c =>
       filings.add([c.ticker, c.fiscal_year, c.filing_type].join("|"))
@@ -1148,6 +1164,12 @@ async function dispatch(text) {
   autosizeTextarea();
   renderSidebar();
   renderThread();
+
+  await backendReady;
+  if (FINSAGE_BACKEND === "genie") {
+    await dispatchGenie(cur, text, requestSeq);
+    return;
+  }
 
   try {
     const res = await fetch("/api/ask", {

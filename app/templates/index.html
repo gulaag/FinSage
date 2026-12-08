@@ -85,29 +85,29 @@
           </div>
           <div class="sl">try a starter question</div>
           <div class="examples">
-            <button class="fs-example" type="button" data-question="What was Apple's revenue in fiscal year 2024?">
+            <button class="fs-example" type="button" data-question="What was Apple's revenue in fiscal 2024?">
               <span class="icon">$</span>
-              <span>What was Apple's revenue in fiscal year 2024?</span>
+              <span>What was Apple's revenue in fiscal 2024?</span>
             </button>
-            <button class="fs-example" type="button" data-question="Compare Microsoft and Alphabet's operating margins in 2023.">
+            <button class="fs-example" type="button" data-question="Compare the operating margin of Microsoft and Alphabet in fiscal 2023">
               <span class="icon">⇄</span>
-              <span>Compare Microsoft and Alphabet's operating margins in 2023.</span>
+              <span>Compare the operating margin of Microsoft and Alphabet in fiscal 2023</span>
             </button>
-            <button class="fs-example" type="button" data-question="Summarize NVIDIA's supply chain risks from their latest 10-K.">
+            <button class="fs-example" type="button" data-question="What supply chain risks does NVIDIA describe in its fiscal 2024 10-K?">
               <span class="icon">△</span>
-              <span>Summarize NVIDIA's supply chain risks from their latest 10-K.</span>
+              <span>What supply chain risks does NVIDIA describe in its fiscal 2024 10-K?</span>
             </button>
-            <button class="fs-example" type="button" data-question="What was Amazon's Q3 fiscal year 2024 net income?">
+            <button class="fs-example" type="button" data-question="Why did Tesla's gross margin decline in fiscal 2023?">
+              <span class="icon">?</span>
+              <span>Why did Tesla's gross margin decline in fiscal 2023?</span>
+            </button>
+            <button class="fs-example" type="button" data-question="What was Amazon's revenue in Q3 of fiscal 2024?">
               <span class="icon">Q</span>
-              <span>What was Amazon's Q3 fiscal year 2024 net income?</span>
+              <span>What was Amazon's revenue in Q3 of fiscal 2024?</span>
             </button>
-            <button class="fs-example" type="button" data-question="How did Tesla describe autonomous-driving risks in their latest 10-K?">
-              <span class="icon">◎</span>
-              <span>How did Tesla describe autonomous-driving risks in their latest 10-K?</span>
-            </button>
-            <button class="fs-example" type="button" data-question="What was JPMorgan's debt-to-equity ratio in fiscal year 2023?">
+            <button class="fs-example" type="button" data-question="Which technology companies spent the most on R&amp;D relative to revenue in fiscal 2024?">
               <span class="icon">%</span>
-              <span>What was JPMorgan's debt-to-equity ratio in fiscal year 2023?</span>
+              <span>Which technology companies spent the most on R&amp;D relative to revenue in fiscal 2024?</span>
             </button>
           </div>
         </div>
@@ -160,11 +160,12 @@
 </div>
 
 <script src="/static/finsage.js" defer></script>
+<script src="/static/genie.js" defer></script>
 <script>
 (function(){
   var v=null;
   function paint(){ if(!v) return; document.querySelectorAll(".fs-ver").forEach(function(e){ if(e.textContent!==v) e.textContent=v; }); }
-  fetch("/api/info").then(function(r){return r.json();}).then(function(d){ if(d.version){ v="v"+d.version; paint(); } }).catch(function(){});
+  fetch("/api/info").then(function(r){return r.json();}).then(function(d){ if(d.backend==="genie"){ v="Genie"; paint(); } else if(d.version){ v="v"+d.version; paint(); } }).catch(function(){});
   new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
