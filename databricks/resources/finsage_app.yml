@@ -1,0 +1,48 @@
+# FinSage Databricks App and the Lakebase Autoscaling project behind its analyst reviews.
+#
+# App resources the bundle can declare: the SQL warehouse and the Genie space. The third resource,
+# `postgres` (Lakebase Autoscaling database, read by app.yaml as LAKEBASE_ENDPOINT), is not an app
+# resource type in the bundle schema of CLI v0.291; databricks/setup/attach_app_resources.py adds
+# it through the Apps API after the app is created.
+#
+# The app is declared for the `repro` target only. In the contest workspace (`dev`) the app predates
+# the bundle and already carries the postgres resource: `bundle plan` with the app bound shows an
+# update of `resources` that would drop it, so there the app is managed with the CLI / Apps API and
+# deployed from the workspace Git Folder (README_JA.md). Move this block to the top-level
+# `resources` and bind it once the bundle schema supports postgres app resources.
+#
+# `bundle deploy` creates or updates the app definition only. The code is deployed separately:
+#   databricks bundle run finsage -t repro --profile <p>       (from the bundle's uploaded app/)
+#   databricks apps deploy finsage --source-code-path <Git Folder>/app --profile <p>
+
+resources:
+  postgres_projects:
+    finsage_reviews:
+      project_id: ${var.lakebase_project_id}
+      display_name: FinSage analyst reviews
+      pg_version: 17
+      default_endpoint_settings:
+        autoscaling_limit_min_cu: 0.5
+        autoscaling_limit_max_cu: 1.0
+        suspend_timeout_duration: 300s
+      lifecycle:
+        prevent_destroy: true
+
+targets:
+  repro:
+    resources:
+      apps:
+        finsage:
+          name: finsage
+          description: "FinSage: Genie-powered SEC filing research with traced answers, cited paragraphs and SEC EDGAR links (public data only)."
+          source_code_path: ../../app
+          resources:
+            - name: sql-warehouse
+              sql_warehouse:
+                id: ${var.warehouse_id}
+                permission: CAN_USE
+            - name: genie-space
+              genie_space:
+                name: FinSage
+                space_id: ${var.genie_space_id}
+                permission: CAN_RUN

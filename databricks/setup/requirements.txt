@@ -1,0 +1,4 @@
+# Local tooling for databricks/setup, databricks/lakebase and databricks/genie scripts (Python 3.9+).
+databricks-sdk>=0.81,<1.0
+psycopg[binary]>=3.2,<4.0
+requests>=2.31

@@ -1,0 +1,240 @@
+# FinSage Genie refresh: SEC EDGAR -> bronze -> silver -> gold -> Genie layer -> Vector Search.
+#
+# Default run (scheduled): refreshes the Genie-layer DATA on the SQL warehouse (company directory,
+#   chunk embeddings, hybrid search table), runs the consistency checks and syncs the hybrid Vector
+#   Search index. Every step is an idempotent MERGE that only touches new or changed rows, so a run
+#   with no upstream change rewrites nothing and re-embeds nothing. No DDL runs, so grants and
+#   comments are never touched and the live app keeps working throughout.
+#
+# full_refresh=true: first downloads new 10-K/10-Q filings and XBRL CompanyFacts from SEC EDGAR
+#   and rebuilds the medallion layers (notebooks 01-05) on serverless compute. ticker_filter scopes
+#   the SEC download, section extraction and chunking. The XBRL flatten (03 part A) and both gold
+#   notebooks always recompute every ticker from bronze.
+#
+# deploy_definitions=true: also re-creates the view definitions (02 filing registry, 05 metric
+#   views), restores their bilingual comments (09) and the app service principal's grants (08),
+#   and re-asserts the restricted-list row filters (10). CREATE OR REPLACE VIEW recreates the
+#   securable and drops its explicit grants: between 05 and 08 the app cannot read the metric
+#   views, so run this only when a definition changed.
+#
+# Notebook and SQL paths are relative to this file. `bundle deploy` uploads them with the bundle,
+# so the job runs exactly the code that was deployed. Variables are declared in databricks.yml.
+
+resources:
+  jobs:
+    finsage_genie_refresh:
+      name: finsage-genie-refresh
+      description: >
+        Refreshes the FinSage Genie layer (company directory, chunk embeddings, hybrid search
+        table), checks its consistency and syncs the hybrid Vector Search index.
+        full_refresh=true first ingests new SEC EDGAR filings and rebuilds bronze, silver and gold.
+        deploy_definitions=true also re-creates the views and re-applies comments, grants and the
+        restricted-list row filters.
+      max_concurrent_runs: 1
+      queue:
+        enabled: true
+      tags:
+        project: finsage
+        component: genie-refresh
+
+      parameters:
+        - name: full_refresh
+          default: "false"
+        - name: deploy_definitions
+          default: "false"
+        - name: ticker_filter
+          default: ""
+
+      schedule:
+        quartz_cron_expression: "0 0 7 * * ?"
+        timezone_id: Asia/Tokyo
+        pause_status: PAUSED
+
+      email_notifications:
+        on_failure:
+          - ${var.notification_email}
+
+      tasks:
+        # ── Medallion rebuild (full_refresh=true only) ────────────────────────
+        - task_key: full_refresh_gate
+          description: Runs the SEC ingest and medallion rebuild only when full_refresh is true.
+          condition_task:
+            op: EQUAL_TO
+            left: "{{job.parameters.full_refresh}}"
+            right: "true"
+
+        - task_key: ingest_sec_filings
+          description: Schemas, volume and download log; downloads new 10-K/10-Q filings from SEC EDGAR.
+          depends_on:
+            - task_key: full_refresh_gate
+              outcome: "true"
+          notebook_task:
+            notebook_path: ../notebooks/01_schema_setup.py
+          timeout_seconds: 7200
+
+        - task_key: bronze_autoloader
+          description: Auto Loader into main.finsage_bronze.filings plus SEC CompanyFacts JSON snapshots.
+          depends_on:
+            - task_key: ingest_sec_filings
+          notebook_task:
+            notebook_path: ../notebooks/02_bronze_autoloader.py
+          timeout_seconds: 3600
+
+        - task_key: silver_decoder
+          description: XBRL flatten into financial_statements and sec-parser section extraction into filing_sections.
+          depends_on:
+            - task_key: bronze_autoloader
+          notebook_task:
+            notebook_path: ../notebooks/03_silver_decoder.py
+          timeout_seconds: 10800
+
+        - task_key: gold_annual_metrics
+          description: 10-K metrics into main.finsage_gold.company_metrics.
+          depends_on:
+            - task_key: silver_decoder
+          notebook_task:
+            notebook_path: ../notebooks/04_gold_metrics.py
+          timeout_seconds: 3600
+
+        - task_key: gold_quarterly_metrics
+          description: 10-Q Q1-Q3 metrics into main.finsage_gold.company_metrics_quarterly.
+          depends_on:
+            - task_key: silver_decoder
+          notebook_task:
+            notebook_path: ../notebooks/04b_gold_quarterly_metrics.py
+          timeout_seconds: 3600
+
+        - task_key: vector_chunker
+          description: 512-token chunks into filing_section_chunks; syncs the legacy filing_chunks_index.
+          depends_on:
+            - task_key: silver_decoder
+          notebook_task:
+            notebook_path: ../notebooks/05_vector_chunker.py
+          timeout_seconds: 7200
+
+        # ── Genie-layer data (every run) ──────────────────────────────────────
+        # Entry point of both branches: the gate's "false" outcome (rebuild skipped) or the end of
+        # the rebuild. NONE_FAILED tolerates the branch that was excluded, never a failed task.
+        - task_key: genie_company_directory
+          depends_on:
+            - task_key: full_refresh_gate
+              outcome: "false"
+            - task_key: gold_annual_metrics
+            - task_key: gold_quarterly_metrics
+            - task_key: vector_chunker
+          run_if: NONE_FAILED
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/genie/01_company_directory.sql
+          timeout_seconds: 1800
+
+        - task_key: genie_chunk_embeddings
+          description: Embeds only new or changed chunks (ai_query, databricks-bge-large-en).
+          depends_on:
+            - task_key: genie_company_directory
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/genie/03_filing_chunk_embeddings.sql
+          timeout_seconds: 7200
+
+        # ── View definitions (deploy_definitions=true only) ───────────────────
+        - task_key: definitions_gate
+          description: Re-creates views, comments, grants and row filters only when deploy_definitions is true.
+          depends_on:
+            - task_key: genie_company_directory
+          condition_task:
+            op: EQUAL_TO
+            left: "{{job.parameters.deploy_definitions}}"
+            right: "true"
+
+        - task_key: genie_filing_registry
+          depends_on:
+            - task_key: definitions_gate
+              outcome: "true"
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/genie/02_filing_registry.sql
+          timeout_seconds: 1800
+
+        - task_key: genie_metric_views
+          depends_on:
+            - task_key: definitions_gate
+              outcome: "true"
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/genie/05_metric_views.sql
+          timeout_seconds: 1800
+
+        # CREATE OR REPLACE VIEW in 02 resets the registry's column comments.
+        - task_key: genie_japanese_comments
+          depends_on:
+            - task_key: genie_filing_registry
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/genie/09_japanese_comments.sql
+          timeout_seconds: 1800
+
+        # CREATE OR REPLACE VIEW drops explicit grants: restore the app service principal's.
+        - task_key: genie_app_grants
+          depends_on:
+            - task_key: genie_japanese_comments
+            - task_key: genie_metric_views
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/genie/08_app_grants.sql
+            parameters:
+              app_sp: ${var.app_service_principal}
+          timeout_seconds: 1800
+
+        - task_key: genie_access_control
+          description: Restricted-list table, row-filter function (with its grants) and row filters.
+          depends_on:
+            - task_key: genie_app_grants
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/genie/10_access_control.sql
+            parameters:
+              app_sp: ${var.app_service_principal}
+              data_owner: ${var.data_owner}
+          timeout_seconds: 1800
+
+        # ── Hybrid search table, checks, index sync (every run) ────────────────
+        - task_key: genie_filing_chunks_search
+          depends_on:
+            - task_key: genie_company_directory
+            - task_key: genie_access_control
+          run_if: NONE_FAILED
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/genie/06_filing_chunks_search.sql
+          timeout_seconds: 1800
+
+        - task_key: genie_layer_checks
+          description: Fails the run if the Genie layer is inconsistent, before the index sync publishes it.
+          depends_on:
+            - task_key: genie_chunk_embeddings
+            - task_key: genie_filing_chunks_search
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/checks/genie_refresh_checks.sql
+          timeout_seconds: 1800
+
+        - task_key: sync_hybrid_index
+          description: Syncs filing_chunks_hybrid_index from filing_chunks_search and checks its row count.
+          depends_on:
+            - task_key: genie_layer_checks
+          notebook_task:
+            notebook_path: ../notebooks/sync_vector_index.py
+            base_parameters:
+              index_name: main.finsage_gold.filing_chunks_hybrid_index
+              timeout_minutes: "60"
+          timeout_seconds: 4500
