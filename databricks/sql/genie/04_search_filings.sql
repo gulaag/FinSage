@@ -15,7 +15,7 @@
 -- callers outside Genie.
 
 CREATE OR REPLACE FUNCTION main.finsage_gold.search_filings(
-  question       STRING COMMENT 'What to look for, in English, e.g. "supply chain concentration risk" or "reasons gross margin declined".',
+  question       STRING COMMENT 'What to look for, in English, e.g. "supply chain concentration risk" or "reasons gross margin declined". / 検索内容（英語）。日本語の質問は英語に翻訳して渡す。',
   ticker         STRING DEFAULT NULL COMMENT 'Stock ticker, e.g. NVDA. NULL searches all 30 companies.',
   fiscal_year    INT    DEFAULT NULL COMMENT 'Fiscal year covered by the filing (same convention as company_metrics), e.g. 2024. NULL = all years.',
   filing_type    STRING DEFAULT NULL COMMENT '10-K (annual report) or 10-Q (quarterly report). NULL = both.',
@@ -41,7 +41,7 @@ RETURNS TABLE (
   sec_url          STRING,
   retrieval_engine STRING
 )
-COMMENT 'Finds the exact paragraphs in SEC 10-K/10-Q filings (Business, Risk Factors, MD&A, Risk Factors Updates) that answer a qualitative question: risks, strategy, reasons for a change, management commentary. Use it for any "why", "what risks", "how does the company describe" question and quote the returned paragraph with its ticker, fiscal year, filing type and section. Not for numbers: use the metric views for financial figures.'
+COMMENT 'Finds the exact paragraphs in SEC 10-K/10-Q filings (Business, Risk Factors, MD&A, Risk Factors Updates) that answer a qualitative question: risks, strategy, reasons for a change, management commentary. Use it for any "why", "what risks", "how does the company describe" question and quote the returned paragraph with its ticker, fiscal year, filing type and section. Not for numbers: use the metric views for financial figures. The question argument must be an English search phrase, also for questions asked in Japanese. / SEC提出書類（10-K・10-Q）の事業概要・リスク要因・MD&A（経営者による財政状態・経営成績の検討と分析）から、定性的な質問（リスク、戦略、変動要因、経営陣のコメント）に答える原文の段落を検索する。「なぜ」「どんなリスク」「どう説明しているか」といった質問に使い、返された段落をティッカー・会計年度・書類種別・セクション付きで引用する。数値には使わず、財務数値は指標ビューから取得する。日本語の質問でもquestion引数は英語の検索フレーズにすること。'
 RETURN
   WITH q AS (
     SELECT CAST(ai_query('databricks-bge-large-en', search_filings.question) AS ARRAY<FLOAT>) AS v

@@ -34,3 +34,9 @@ USING (
 ON t.chunk_id = s.chunk_id
 WHEN MATCHED THEN UPDATE SET *
 WHEN NOT MATCHED THEN INSERT *;
+
+-- The MERGE source holds only new/changed chunks, so removals need their own statement.
+DELETE FROM main.finsage_gold.filing_chunk_embeddings AS e
+WHERE NOT EXISTS (
+  SELECT 1 FROM main.finsage_gold.filing_section_chunks c WHERE c.chunk_id = e.chunk_id
+);

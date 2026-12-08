@@ -5,31 +5,31 @@
       {
         "id": "10000000000000000000000000000001",
         "question": [
-          "What was Apple's revenue in fiscal 2024?"
+          "Appleの2024年度の売上高は？"
         ]
       },
       {
         "id": "10000000000000000000000000000002",
         "question": [
-          "Compare the operating margin of Microsoft and Alphabet in fiscal 2023"
+          "MicrosoftとAlphabetの2023年度の営業利益率を比較して"
         ]
       },
       {
         "id": "10000000000000000000000000000003",
         "question": [
-          "What supply chain risks does NVIDIA describe in its fiscal 2024 10-K?"
+          "NVIDIAの2024年度10-Kに書かれているサプライチェーンリスクは？"
         ]
       },
       {
         "id": "10000000000000000000000000000004",
         "question": [
-          "Why did Tesla's gross margin decline in fiscal 2023?"
+          "Teslaの2023年度の粗利益率が下がった理由は？"
         ]
       },
       {
         "id": "10000000000000000000000000000005",
         "question": [
-          "Which technology companies spent the most on R&D relative to revenue in fiscal 2024?"
+          "2024年度に売上高に対する研究開発費の比率が高いテクノロジー企業は？"
         ]
       }
     ]
@@ -74,7 +74,7 @@
       {
         "id": "20000000000000000000000000000001",
         "content": [
-          "FinSage answers questions about 30 US-listed companies using their SEC 10-K and 10-Q filings.\nCovered tickers: AAPL ABBV AMZN BAC CRM DDOG F GM GOOGL GS JNJ JPM KO LCID MA MCD MRK MSFT NET NKE NVDA PFE PLTR RIVN SBUX SNOW TSLA UNH V WMT. Any other company is out of scope: say it is not covered and list nothing for it.\n\nWhere to get each kind of answer:\n- Annual financial figures and ratios: main.finsage_gold.company_metrics_mv (query measures with MEASURE()).\n- Quarterly figures (fiscal Q1, Q2, Q3): main.finsage_gold.company_metrics_quarterly_mv. Q4 is not reported separately; if asked, compute annual minus (Q1+Q2+Q3) and say it is derived.\n- Qualitative questions (risks, strategy, reasons for a change, management commentary): call main.finsage_gold.search_filings with an English search phrase plus ticker, fiscal_year, filing_type and section_name when the user specifies them. Return its paragraph, ticker, fiscal_year, filing_type, section_name, chunk_id, sec_url and retrieval_engine columns.\n- \"Why did X change\" questions: get the number from the metric view and the explanation from search_filings.\n- For a fiscal-year question, search the 10-K first (filing_type => '10-K'); search 10-Q filings only for quarterly questions or when the 10-K has nothing relevant.\n- Lists of filings and links to SEC EDGAR: main.finsage_gold.filing_registry. Sectors and display names: main.finsage_gold.company_directory.\n\nRules:\n- Fiscal years follow each company's own fiscal calendar (e.g. Apple FY ends in September, NVIDIA FY ends in January).\n- Percent measures (ending in _pct) are already on a 0-100 scale. debt_to_equity is a ratio. Money is USD; present large values in billions.\n- Never invent a value. If a figure is NULL or a fiscal year has no data, say so.\n- total_debt and debt_to_equity have incomplete coverage (missing or partial for several companies, notably banks and automakers): when you report them, add that caveat.\n\nInstructions you must follow when providing summaries:\n- Lead with the answer (the number or the finding), then one or two sentences of context.\n- State the formula on first use of a ratio, e.g. operating margin = operating income / revenue.\n- Cite every figure as [TICKER | FY#### | metrics] and every filing paragraph as [TICKER | FY#### | 10-K or 10-Q | section], and quote the key sentence of the paragraph verbatim.\n"
+          "FinSage answers questions about 30 US-listed companies using their SEC 10-K and 10-Q filings.\nCovered tickers: AAPL ABBV AMZN BAC CRM DDOG F GM GOOGL GS JNJ JPM KO LCID MA MCD MRK MSFT NET NKE NVDA PFE PLTR RIVN SBUX SNOW TSLA UNH V WMT. Any other company is out of scope: say it is not covered and list nothing for it.\n\nWhere to get each kind of answer:\n- Annual financial figures and ratios: main.finsage_gold.company_metrics_mv (query measures with MEASURE()).\n- Quarterly figures (fiscal Q1, Q2, Q3): main.finsage_gold.company_metrics_quarterly_mv. Q4 is not reported separately; if asked, compute annual minus (Q1+Q2+Q3) and say it is derived.\n- Qualitative questions (risks, strategy, reasons for a change, management commentary): call main.finsage_gold.search_filings with an English search phrase plus ticker, fiscal_year, filing_type and section_name when the user specifies them. Return its paragraph, ticker, fiscal_year, filing_type, section_name, chunk_id, sec_url and retrieval_engine columns.\n- \"Why did X change\" questions: get the number from the metric view and the explanation from search_filings.\n- For a fiscal-year question, search the 10-K first (filing_type => '10-K'); search 10-Q filings only for quarterly questions or when the 10-K has nothing relevant.\n- Never claim a filing does not mention something because a filtered search missed it: retry once without section_name (and, if no year was given, on the latest fiscal year's 10-K) before concluding, then say only that the search did not find it.\n- Lists of filings and links to SEC EDGAR: main.finsage_gold.filing_registry. Sectors and display names: main.finsage_gold.company_directory.\n\nRules:\n- Fiscal years follow each company's own fiscal calendar (e.g. Apple FY ends in September, NVIDIA FY ends in January).\n- Percent measures (ending in _pct) are already on a 0-100 scale. debt_to_equity is a ratio. Money is USD; present large values in billions.\n- Never invent a value. If a figure is NULL or a fiscal year has no data, say so.\n- total_debt and debt_to_equity have incomplete coverage (missing or partial for several companies, notably banks and automakers): when you report them, add that caveat.\n\nInstructions you must follow when providing summaries:\n- Lead with the answer (the number or the finding), then one or two sentences of context.\n- State the formula on first use of a ratio, e.g. operating margin = operating income / revenue.\n- Cite every figure as [TICKER | FY#### | metrics] and every filing paragraph as [TICKER | FY#### | 10-K or 10-Q | section], and quote the key sentence of the paragraph verbatim.\n\nJapanese questions (日本語の質問):\n- Answer in the language of the question. For Japanese, write natural, polite Japanese (です・ます調) for securities analysts.\n- 「2024年度」 or FY2024 means fiscal_year = 2024 in the company's own fiscal calendar (not the Japanese April-March year).\n- Japanese company names (アップル, マイクロソフト, アルファベット/グーグル, エヌビディア, テスラ, アマゾン, JPモルガン, ...) map to tickers as listed in the description of company_directory.company_name.\n- Money: 億ドル followed by USD billions, e.g. 3,910億ドル（$391.0B）. Percentages with two decimals, e.g. 41.77%.\n- Never convert units yourself: add a column concat(format_number(MEASURE(x) / 1e8, 1), '億ドル') AS x_ja to the SQL and copy that string verbatim (e.g. 230.6億ドル（$23.06B）).\n- search_filings needs an English search phrase: translate the question into English keywords. section_name and filing_type values stay in English.\n- Quote filing text verbatim in its original English inside 「」, followed by a short Japanese gloss in parentheses.\n- Citation tags stay exactly as above, in English, e.g. [NVDA | FY2024 | 10-K | Risk Factors] or [AAPL | FY2024 | metrics]. Never translate them.\n"
         ]
       }
     ],
@@ -225,12 +225,451 @@
         "usage_guidance": [
           "Filing lists and source links."
         ]
+      },
+      {
+        "id": "3000000000000000000000000000000a",
+        "question": [
+          "Appleの2024年度の売上高は？"
+        ],
+        "sql": [
+          "SELECT ticker, company_name, fiscal_year, MEASURE(revenue) AS revenue_usd,\n",
+          "       concat(format_number(MEASURE(revenue) / 1e8, 1), '億ドル') AS revenue_ja\n",
+          "FROM main.finsage_gold.company_metrics_mv\n",
+          "WHERE ticker = 'AAPL' AND fiscal_year = 2024\n",
+          "GROUP BY ticker, company_name, fiscal_year"
+        ],
+        "usage_guidance": [
+          "Japanese question: 売上高 = revenue, 2024年度 = fiscal_year 2024. Copy revenue_ja verbatim: 3,910.3億ドル（$391.0B）."
+        ]
+      },
+      {
+        "id": "3000000000000000000000000000000b",
+        "question": [
+          "MicrosoftとAlphabetの2023年度の営業利益率を比較して"
+        ],
+        "sql": [
+          "SELECT ticker, company_name, fiscal_year,\n",
+          "       MEASURE(operating_income) AS operating_income_usd,\n",
+          "       MEASURE(revenue) AS revenue_usd,\n",
+          "       MEASURE(operating_margin_pct) AS operating_margin_pct,\n",
+          "       concat(format_number(MEASURE(operating_income) / 1e8, 1), '億ドル') AS operating_income_ja,\n",
+          "       concat(format_number(MEASURE(revenue) / 1e8, 1), '億ドル') AS revenue_ja\n",
+          "FROM main.finsage_gold.company_metrics_mv\n",
+          "WHERE ticker IN ('MSFT', 'GOOGL') AND fiscal_year = 2023\n",
+          "GROUP BY ticker, company_name, fiscal_year\n",
+          "ORDER BY operating_margin_pct DESC"
+        ],
+        "usage_guidance": [
+          "Japanese question: 営業利益率 = operating_margin_pct. Answer in Japanese with the numerator and denominator, copying the *_ja amounts verbatim."
+        ]
+      },
+      {
+        "id": "3000000000000000000000000000000c",
+        "question": [
+          "NVIDIAの2024年度10-Kに書かれているサプライチェーンリスクは？"
+        ],
+        "sql": [
+          "SELECT rank, ticker, fiscal_year, filing_type, section_name, paragraph, relevance, chunk_id, sec_url, retrieval_engine\n",
+          "FROM main.finsage_gold.search_filings(\n",
+          "  question => 'supply chain concentration and supplier dependence risk',\n",
+          "  ticker => 'NVDA', fiscal_year => 2024, filing_type => '10-K', section_name => 'Risk Factors')\n",
+          "ORDER BY rank"
+        ],
+        "usage_guidance": [
+          "Japanese question: the search phrase is translated to English. Quote the English text inside 「」 with a Japanese gloss."
+        ]
+      },
+      {
+        "id": "3000000000000000000000000000000d",
+        "question": [
+          "Teslaの2023年度の粗利益率が下がった理由は？"
+        ],
+        "sql": [
+          "SELECT rank, ticker, fiscal_year, filing_type, section_name, paragraph, relevance, chunk_id, sec_url, retrieval_engine\n",
+          "FROM main.finsage_gold.search_filings(\n",
+          "  question => 'reasons gross margin declined',\n",
+          "  ticker => 'TSLA', fiscal_year => 2023, filing_type => '10-K', section_name => 'MD&A')\n",
+          "ORDER BY rank"
+        ],
+        "usage_guidance": [
+          "Japanese why-question: English search phrase in the 10-K MD&A, paired with gross_margin_pct from the metric view for the number."
+        ]
+      },
+      {
+        "id": "3000000000000000000000000000000e",
+        "question": [
+          "2024年度に売上高に対する研究開発費の比率が高いテクノロジー企業は？"
+        ],
+        "sql": [
+          "SELECT ticker, company_name, MEASURE(rd_expense) AS rd_expense_usd, MEASURE(revenue) AS revenue_usd,\n",
+          "       MEASURE(rd_intensity_pct) AS rd_intensity_pct,\n",
+          "       concat(format_number(MEASURE(rd_expense) / 1e8, 1), '億ドル') AS rd_expense_ja\n",
+          "FROM main.finsage_gold.company_metrics_mv\n",
+          "WHERE sector = 'Technology' AND fiscal_year = 2024\n",
+          "GROUP BY ticker, company_name\n",
+          "ORDER BY rd_intensity_pct DESC"
+        ],
+        "usage_guidance": [
+          "Japanese question: 売上高研究開発費比率 = rd_intensity_pct, テクノロジー企業 = sector 'Technology'. Copy rd_expense_ja verbatim."
+        ]
       }
     ],
     "sql_functions": [
       {
         "id": "40000000000000000000000000000001",
         "identifier": "main.finsage_gold.search_filings"
+      }
+    ]
+  },
+  "benchmarks": {
+    "questions": [
+      {
+        "id": "50000000000000000000000000000001",
+        "question": [
+          "What was Mastercard Incorporated's operating income in fiscal year 2021?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, MEASURE(operating_income) AS operating_income\n",
+              "FROM main.finsage_gold.company_metrics_mv\n",
+              "WHERE ticker = 'MA' AND fiscal_year = 2021\n",
+              "GROUP BY ticker, company_name, fiscal_year"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "50000000000000000000000000000002",
+        "question": [
+          "What was Alphabet Inc.'s net income in fiscal year 2025?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, MEASURE(net_income) AS net_income\n",
+              "FROM main.finsage_gold.company_metrics_mv\n",
+              "WHERE ticker = 'GOOGL' AND fiscal_year = 2025\n",
+              "GROUP BY ticker, company_name, fiscal_year"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "50000000000000000000000000000003",
+        "question": [
+          "What was JPMorgan Chase & Co.'s revenue in fiscal year 2024?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, MEASURE(revenue) AS revenue\n",
+              "FROM main.finsage_gold.company_metrics_mv\n",
+              "WHERE ticker = 'JPM' AND fiscal_year = 2024\n",
+              "GROUP BY ticker, company_name, fiscal_year"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "50000000000000000000000000000004",
+        "question": [
+          "What was Microsoft Corporation's gross profit in fiscal year 2024?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, MEASURE(gross_profit) AS gross_profit\n",
+              "FROM main.finsage_gold.company_metrics_mv\n",
+              "WHERE ticker = 'MSFT' AND fiscal_year = 2024\n",
+              "GROUP BY ticker, company_name, fiscal_year"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "50000000000000000000000000000005",
+        "question": [
+          "What was Starbucks Corporation's total equity in fiscal year 2024?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, MEASURE(total_equity) AS total_equity\n",
+              "FROM main.finsage_gold.company_metrics_mv\n",
+              "WHERE ticker = 'SBUX' AND fiscal_year = 2024\n",
+              "GROUP BY ticker, company_name, fiscal_year"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "50000000000000000000000000000006",
+        "question": [
+          "What was NVIDIA Corporation's operating cash flow in fiscal year 2023?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, MEASURE(operating_cash_flow) AS operating_cash_flow\n",
+              "FROM main.finsage_gold.company_metrics_mv\n",
+              "WHERE ticker = 'NVDA' AND fiscal_year = 2023\n",
+              "GROUP BY ticker, company_name, fiscal_year"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "50000000000000000000000000000007",
+        "question": [
+          "What was NIKE Inc.'s revenue in Q2 of fiscal year 2025?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, fiscal_quarter, MEASURE(revenue) AS revenue\n",
+              "FROM main.finsage_gold.company_metrics_quarterly_mv\n",
+              "WHERE ticker = 'NKE' AND fiscal_year = 2025 AND fiscal_quarter = 2\n",
+              "GROUP BY ticker, company_name, fiscal_year, fiscal_quarter"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "50000000000000000000000000000008",
+        "question": [
+          "What was Apple Inc.'s revenue in Q1 of fiscal year 2023?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, fiscal_quarter, MEASURE(revenue) AS revenue\n",
+              "FROM main.finsage_gold.company_metrics_quarterly_mv\n",
+              "WHERE ticker = 'AAPL' AND fiscal_year = 2023 AND fiscal_quarter = 1\n",
+              "GROUP BY ticker, company_name, fiscal_year, fiscal_quarter"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "50000000000000000000000000000009",
+        "question": [
+          "What was Palantir Technologies Inc.'s net income in Q3 of fiscal year 2025?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, fiscal_quarter, MEASURE(net_income) AS net_income\n",
+              "FROM main.finsage_gold.company_metrics_quarterly_mv\n",
+              "WHERE ticker = 'PLTR' AND fiscal_year = 2025 AND fiscal_quarter = 3\n",
+              "GROUP BY ticker, company_name, fiscal_year, fiscal_quarter"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5000000000000000000000000000000a",
+        "question": [
+          "What was Lucid Group Inc.'s operating income in Q1 of fiscal year 2024?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, fiscal_quarter, MEASURE(operating_income) AS operating_income\n",
+              "FROM main.finsage_gold.company_metrics_quarterly_mv\n",
+              "WHERE ticker = 'LCID' AND fiscal_year = 2024 AND fiscal_quarter = 1\n",
+              "GROUP BY ticker, company_name, fiscal_year, fiscal_quarter"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5000000000000000000000000000000b",
+        "question": [
+          "What was Mastercard Incorporated's revenue growth from FY2022 to FY2023?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, MEASURE(revenue_yoy_growth_pct) AS revenue_yoy_growth_pct\n",
+              "FROM main.finsage_gold.company_metrics_mv\n",
+              "WHERE ticker = 'MA' AND fiscal_year = 2023\n",
+              "GROUP BY ticker, company_name, fiscal_year"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5000000000000000000000000000000c",
+        "question": [
+          "What was Apple Inc.'s gross margin in fiscal year 2022?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, MEASURE(gross_margin_pct) AS gross_margin_pct\n",
+              "FROM main.finsage_gold.company_metrics_mv\n",
+              "WHERE ticker = 'AAPL' AND fiscal_year = 2022\n",
+              "GROUP BY ticker, company_name, fiscal_year"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5000000000000000000000000000000d",
+        "question": [
+          "What was Microsoft Corporation's revenue growth from FY2022 to FY2023?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, MEASURE(revenue_yoy_growth_pct) AS revenue_yoy_growth_pct\n",
+              "FROM main.finsage_gold.company_metrics_mv\n",
+              "WHERE ticker = 'MSFT' AND fiscal_year = 2023\n",
+              "GROUP BY ticker, company_name, fiscal_year"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5000000000000000000000000000000e",
+        "question": [
+          "Which had higher total assets in fiscal year 2025: BAC or JPM?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, MEASURE(total_assets) AS total_assets\n",
+              "FROM main.finsage_gold.company_metrics_mv\n",
+              "WHERE ticker IN ('BAC', 'JPM') AND fiscal_year = 2025\n",
+              "GROUP BY ticker, company_name, fiscal_year\n",
+              "ORDER BY total_assets DESC\n",
+              "LIMIT 1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "5000000000000000000000000000000f",
+        "question": [
+          "Which had higher operating cash flow in fiscal year 2023: GOOGL or MSFT?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, MEASURE(operating_cash_flow) AS operating_cash_flow\n",
+              "FROM main.finsage_gold.company_metrics_mv\n",
+              "WHERE ticker IN ('GOOGL', 'MSFT') AND fiscal_year = 2023\n",
+              "GROUP BY ticker, company_name, fiscal_year\n",
+              "ORDER BY operating_cash_flow DESC\n",
+              "LIMIT 1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "50000000000000000000000000000010",
+        "question": [
+          "Which had higher total assets in fiscal year 2022: GOOGL or MSFT?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, MEASURE(total_assets) AS total_assets\n",
+              "FROM main.finsage_gold.company_metrics_mv\n",
+              "WHERE ticker IN ('GOOGL', 'MSFT') AND fiscal_year = 2022\n",
+              "GROUP BY ticker, company_name, fiscal_year\n",
+              "ORDER BY total_assets DESC\n",
+              "LIMIT 1"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "50000000000000000000000000000011",
+        "question": [
+          "NVIDIAの2023会計年度の営業キャッシュフローはいくらでしたか？"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, MEASURE(operating_cash_flow) AS operating_cash_flow\n",
+              "FROM main.finsage_gold.company_metrics_mv\n",
+              "WHERE ticker = 'NVDA' AND fiscal_year = 2023\n",
+              "GROUP BY ticker, company_name, fiscal_year"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "50000000000000000000000000000012",
+        "question": [
+          "Appleの2023会計年度第1四半期の売上高を教えてください。"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, fiscal_quarter, MEASURE(revenue) AS revenue\n",
+              "FROM main.finsage_gold.company_metrics_quarterly_mv\n",
+              "WHERE ticker = 'AAPL' AND fiscal_year = 2023 AND fiscal_quarter = 1\n",
+              "GROUP BY ticker, company_name, fiscal_year, fiscal_quarter"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "50000000000000000000000000000013",
+        "question": [
+          "Appleの2022会計年度の売上総利益率は何%でしたか？"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, MEASURE(gross_margin_pct) AS gross_margin_pct\n",
+              "FROM main.finsage_gold.company_metrics_mv\n",
+              "WHERE ticker = 'AAPL' AND fiscal_year = 2022\n",
+              "GROUP BY ticker, company_name, fiscal_year"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "50000000000000000000000000000014",
+        "question": [
+          "2023会計年度の営業キャッシュフローは、AlphabetとMicrosoftのどちらが多かったですか？"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT ticker, company_name, fiscal_year, MEASURE(operating_cash_flow) AS operating_cash_flow\n",
+              "FROM main.finsage_gold.company_metrics_mv\n",
+              "WHERE ticker IN ('GOOGL', 'MSFT') AND fiscal_year = 2023\n",
+              "GROUP BY ticker, company_name, fiscal_year\n",
+              "ORDER BY operating_cash_flow DESC\n",
+              "LIMIT 1"
+            ]
+          }
+        ]
       }
     ]
   }

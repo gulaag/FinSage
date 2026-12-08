@@ -49,4 +49,5 @@ WHEN MATCHED AND (t.content_hash IS DISTINCT FROM s.content_hash
                   OR t.fiscal_year IS DISTINCT FROM s.fiscal_year
                   OR t.fiscal_quarter IS DISTINCT FROM s.fiscal_quarter)
   THEN UPDATE SET *
-WHEN NOT MATCHED THEN INSERT *;
+WHEN NOT MATCHED THEN INSERT *
+WHEN NOT MATCHED BY SOURCE THEN DELETE;
