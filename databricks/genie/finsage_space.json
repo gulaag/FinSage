@@ -1,0 +1,237 @@
+{
+  "version": 2,
+  "config": {
+    "sample_questions": [
+      {
+        "id": "10000000000000000000000000000001",
+        "question": [
+          "What was Apple's revenue in fiscal 2024?"
+        ]
+      },
+      {
+        "id": "10000000000000000000000000000002",
+        "question": [
+          "Compare the operating margin of Microsoft and Alphabet in fiscal 2023"
+        ]
+      },
+      {
+        "id": "10000000000000000000000000000003",
+        "question": [
+          "What supply chain risks does NVIDIA describe in its fiscal 2024 10-K?"
+        ]
+      },
+      {
+        "id": "10000000000000000000000000000004",
+        "question": [
+          "Why did Tesla's gross margin decline in fiscal 2023?"
+        ]
+      },
+      {
+        "id": "10000000000000000000000000000005",
+        "question": [
+          "Which technology companies spent the most on R&D relative to revenue in fiscal 2024?"
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "tables": [
+      {
+        "identifier": "main.finsage_gold.company_directory",
+        "column_configs": [
+          {
+            "column_name": "company_name",
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "sector",
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "ticker",
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "main.finsage_gold.filing_registry"
+      }
+    ],
+    "metric_views": [
+      {
+        "identifier": "main.finsage_gold.company_metrics_mv"
+      },
+      {
+        "identifier": "main.finsage_gold.company_metrics_quarterly_mv"
+      }
+    ]
+  },
+  "instructions": {
+    "text_instructions": [
+      {
+        "id": "20000000000000000000000000000001",
+        "content": [
+          "FinSage answers questions about 30 US-listed companies using their SEC 10-K and 10-Q filings.\nCovered tickers: AAPL ABBV AMZN BAC CRM DDOG F GM GOOGL GS JNJ JPM KO LCID MA MCD MRK MSFT NET NKE NVDA PFE PLTR RIVN SBUX SNOW TSLA UNH V WMT. Any other company is out of scope: say it is not covered and list nothing for it.\n\nWhere to get each kind of answer:\n- Annual financial figures and ratios: main.finsage_gold.company_metrics_mv (query measures with MEASURE()).\n- Quarterly figures (fiscal Q1, Q2, Q3): main.finsage_gold.company_metrics_quarterly_mv. Q4 is not reported separately; if asked, compute annual minus (Q1+Q2+Q3) and say it is derived.\n- Qualitative questions (risks, strategy, reasons for a change, management commentary): call main.finsage_gold.search_filings with an English search phrase plus ticker, fiscal_year, filing_type and section_name when the user specifies them. Return its paragraph, ticker, fiscal_year, filing_type, section_name, chunk_id, sec_url and retrieval_engine columns.\n- \"Why did X change\" questions: get the number from the metric view and the explanation from search_filings.\n- For a fiscal-year question, search the 10-K first (filing_type => '10-K'); search 10-Q filings only for quarterly questions or when the 10-K has nothing relevant.\n- Lists of filings and links to SEC EDGAR: main.finsage_gold.filing_registry. Sectors and display names: main.finsage_gold.company_directory.\n\nRules:\n- Fiscal years follow each company's own fiscal calendar (e.g. Apple FY ends in September, NVIDIA FY ends in January).\n- Percent measures (ending in _pct) are already on a 0-100 scale. debt_to_equity is a ratio. Money is USD; present large values in billions.\n- Never invent a value. If a figure is NULL or a fiscal year has no data, say so.\n- total_debt and debt_to_equity have incomplete coverage (missing or partial for several companies, notably banks and automakers): when you report them, add that caveat.\n\nInstructions you must follow when providing summaries:\n- Lead with the answer (the number or the finding), then one or two sentences of context.\n- State the formula on first use of a ratio, e.g. operating margin = operating income / revenue.\n- Cite every figure as [TICKER | FY#### | metrics] and every filing paragraph as [TICKER | FY#### | 10-K or 10-Q | section], and quote the key sentence of the paragraph verbatim.\n"
+        ]
+      }
+    ],
+    "example_question_sqls": [
+      {
+        "id": "30000000000000000000000000000001",
+        "question": [
+          "What was Apple's revenue in fiscal 2024?"
+        ],
+        "sql": [
+          "SELECT ticker, company_name, fiscal_year, MEASURE(revenue) AS revenue_usd\n",
+          "FROM main.finsage_gold.company_metrics_mv\n",
+          "WHERE ticker = 'AAPL' AND fiscal_year = 2024\n",
+          "GROUP BY ticker, company_name, fiscal_year"
+        ],
+        "usage_guidance": [
+          "Single annual metric for one company and fiscal year."
+        ]
+      },
+      {
+        "id": "30000000000000000000000000000002",
+        "question": [
+          "Compare the operating margin of Microsoft and Alphabet in fiscal 2023"
+        ],
+        "sql": [
+          "SELECT ticker, company_name, fiscal_year,\n",
+          "       MEASURE(operating_income) AS operating_income_usd,\n",
+          "       MEASURE(revenue) AS revenue_usd,\n",
+          "       MEASURE(operating_margin_pct) AS operating_margin_pct\n",
+          "FROM main.finsage_gold.company_metrics_mv\n",
+          "WHERE ticker IN ('MSFT', 'GOOGL') AND fiscal_year = 2023\n",
+          "GROUP BY ticker, company_name, fiscal_year\n",
+          "ORDER BY operating_margin_pct DESC"
+        ],
+        "usage_guidance": [
+          "Ratio comparison across companies; include the numerator and denominator."
+        ]
+      },
+      {
+        "id": "30000000000000000000000000000003",
+        "question": [
+          "Show NVIDIA's revenue and revenue growth by fiscal year"
+        ],
+        "sql": [
+          "SELECT fiscal_year, MEASURE(revenue) AS revenue_usd, MEASURE(revenue_yoy_growth_pct) AS revenue_yoy_growth_pct\n",
+          "FROM main.finsage_gold.company_metrics_mv\n",
+          "WHERE ticker = 'NVDA'\n",
+          "GROUP BY fiscal_year\n",
+          "ORDER BY fiscal_year"
+        ],
+        "usage_guidance": [
+          "Multi-year trend for one company."
+        ]
+      },
+      {
+        "id": "30000000000000000000000000000004",
+        "question": [
+          "What was Tesla's revenue and gross margin in Q3 of fiscal 2024?"
+        ],
+        "sql": [
+          "SELECT ticker, fiscal_year, fiscal_quarter, period_end_date,\n",
+          "       MEASURE(revenue) AS revenue_usd, MEASURE(gross_margin_pct) AS gross_margin_pct\n",
+          "FROM main.finsage_gold.company_metrics_quarterly_mv\n",
+          "WHERE ticker = 'TSLA' AND fiscal_year = 2024 AND fiscal_quarter = 3\n",
+          "GROUP BY ticker, fiscal_year, fiscal_quarter, period_end_date"
+        ],
+        "usage_guidance": [
+          "Quarterly metric (fiscal Q1-Q3 only)."
+        ]
+      },
+      {
+        "id": "30000000000000000000000000000005",
+        "question": [
+          "Which sector had the highest net margin in fiscal 2024?"
+        ],
+        "sql": [
+          "SELECT sector, MEASURE(net_income) AS net_income_usd, MEASURE(revenue) AS revenue_usd,\n",
+          "       MEASURE(net_margin_pct) AS net_margin_pct\n",
+          "FROM main.finsage_gold.company_metrics_mv\n",
+          "WHERE fiscal_year = 2024\n",
+          "GROUP BY sector\n",
+          "ORDER BY net_margin_pct DESC"
+        ],
+        "usage_guidance": [
+          "Aggregated ratios by sector: the metric view computes sum(numerator)/sum(denominator)."
+        ]
+      },
+      {
+        "id": "30000000000000000000000000000006",
+        "question": [
+          "Which technology companies spent the most on R&D relative to revenue in fiscal 2024?"
+        ],
+        "sql": [
+          "SELECT ticker, company_name, MEASURE(rd_expense) AS rd_expense_usd, MEASURE(revenue) AS revenue_usd,\n",
+          "       MEASURE(rd_intensity_pct) AS rd_intensity_pct\n",
+          "FROM main.finsage_gold.company_metrics_mv\n",
+          "WHERE sector = 'Technology' AND fiscal_year = 2024\n",
+          "GROUP BY ticker, company_name\n",
+          "ORDER BY rd_intensity_pct DESC"
+        ],
+        "usage_guidance": [
+          "Ranking companies within a sector by a ratio."
+        ]
+      },
+      {
+        "id": "30000000000000000000000000000007",
+        "question": [
+          "What supply chain risks does NVIDIA describe in its fiscal 2024 10-K?"
+        ],
+        "sql": [
+          "SELECT rank, ticker, fiscal_year, filing_type, section_name, paragraph, relevance, chunk_id, sec_url, retrieval_engine\n",
+          "FROM main.finsage_gold.search_filings(\n",
+          "  question => 'supply chain concentration and supplier dependence risk',\n",
+          "  ticker => 'NVDA', fiscal_year => 2024, filing_type => '10-K', section_name => 'Risk Factors')\n",
+          "ORDER BY rank"
+        ],
+        "usage_guidance": [
+          "Qualitative question about risks: search the filing text and quote the paragraphs."
+        ]
+      },
+      {
+        "id": "30000000000000000000000000000008",
+        "question": [
+          "Why did Tesla's gross margin decline in fiscal 2023?"
+        ],
+        "sql": [
+          "SELECT rank, ticker, fiscal_year, filing_type, section_name, paragraph, relevance, chunk_id, sec_url, retrieval_engine\n",
+          "FROM main.finsage_gold.search_filings(\n",
+          "  question => 'reasons gross margin declined',\n",
+          "  ticker => 'TSLA', fiscal_year => 2023, filing_type => '10-K', section_name => 'MD&A')\n",
+          "ORDER BY rank"
+        ],
+        "usage_guidance": [
+          "Explanation of an annual change: management commentary in the 10-K MD&A. Pair with the metric view for the number."
+        ]
+      },
+      {
+        "id": "30000000000000000000000000000009",
+        "question": [
+          "List NVIDIA's 10-K filings with links to SEC EDGAR"
+        ],
+        "sql": [
+          "SELECT ticker, filing_type, fiscal_year, period_end_date, filing_date, accession_number, sec_url\n",
+          "FROM main.finsage_gold.filing_registry\n",
+          "WHERE ticker = 'NVDA' AND filing_type = '10-K'\n",
+          "ORDER BY fiscal_year DESC"
+        ],
+        "usage_guidance": [
+          "Filing lists and source links."
+        ]
+      }
+    ],
+    "sql_functions": [
+      {
+        "id": "40000000000000000000000000000001",
+        "identifier": "main.finsage_gold.search_filings"
+      }
+    ]
+  }
+}
