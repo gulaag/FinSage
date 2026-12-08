@@ -587,7 +587,7 @@ function renderTldrAndProse(transformedHtml, cites, exid, opts = {}) {
       <div class="fs-h">
         <h3>Detailed answer</h3>
         <div class="rule"></div>
-        <span class="badge">FinSage · v28</span>
+        <span class="badge">FinSage · <span class="fs-ver">v…</span></span>
       </div>
       <div class="fs-prose">${proseHtml}</div>
     ` : ""}

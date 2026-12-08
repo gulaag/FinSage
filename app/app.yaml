@@ -1,11 +1,10 @@
 command:
-  - "streamlit"
-  - "run"
-  - "main.py"
-  - "--server.address"
+  - "uvicorn"
+  - "server:app"
+  - "--host"
   - "0.0.0.0"
-  - "--server.headless"
-  - "true"
+  - "--port"
+  - "8000"
 
 env:
   - name: FINSAGE_AGENT_ENDPOINT

@@ -110,6 +110,16 @@ def _is_likely_qualitative_prompt(text: str) -> bool:
     # if they mention a year token.
     if "risk" in lo or "10-k" in lo:
         return True
+    # Judgement / outlook questions need filing narrative (MD&A, Risk Factors)
+    # alongside the numbers, not a metrics-only answer.
+    analytic_markers = (
+        "bull", "bear", "outlook", "thesis", "should i", "invest", "worth buying",
+        "catalyst", "headwind", "tailwind", "moat", "competitive advantage",
+        "opportunit", "threat", "challenge", "growth driver", "why did", "why is",
+        "explain", "strategy", "what do the filings", "what does the filing",
+    )
+    if any(m in lo for m in analytic_markers):
+        return True
     return has_qual and not has_numeric
 
 
@@ -137,9 +147,10 @@ def _massage_messages_for_routing(messages: list[dict]) -> list[dict]:
                   "1. Call search_filings AT LEAST 3 TIMES with distinct angled "
                   "queries — e.g. one query for regulatory risk, one for technology "
                   "development risk, one for market adoption / competitive risk. "
-                  "For phrasing like 'latest' or 'most recent', set fiscal_year=2026 "
-                  "(the latest fiscal year in the corpus). To compare across years, "
-                  "issue separate queries for FY2024, FY2025, FY2026.\n"
+                  "For phrasing like 'latest' or 'most recent', use the latest fiscal "
+                  "year available for that ticker (try fiscal_year=2026; if it "
+                  "returns nothing, retry with 2025). To compare across years, "
+                  "issue separate queries for adjacent fiscal years.\n"
                   "2. Call get_company_metrics for the ticker to retrieve multi-year "
                   "financial context (revenue, R&D, net income trends).\n\n"
                   "Then write the answer as a senior equity analyst in 5-7 paragraphs:\n"
@@ -151,7 +162,15 @@ def _massage_messages_for_routing(messages: list[dict]) -> list[dict]:
                   "- Use [VERBATIM] before direct filing quotes; use [SUMMARY] "
                   "before paraphrased filing content.\n"
                   "- Never invent numeric values — only cite numbers that came "
-                  "directly from get_company_metrics output.]"
+                  "directly from get_company_metrics output.\n"
+                  "- Never mention tool names or 'outputs' in the answer; write as an analyst "
+                  "would. Open with the direct answer, not a description of your process.\n"
+                  "- FinSage holds reported filings only and has NO forecasts. Never "
+                  "describe a reported fiscal-year figure as 'expected' or "
+                  "'projected'. For outlook / bull-vs-bear questions, argue both "
+                  "sides from MD&A and Risk Factors passages plus reported trends, "
+                  "and state plainly that this is not a prediction or investment "
+                  "advice.]"
             )
     return wire
 

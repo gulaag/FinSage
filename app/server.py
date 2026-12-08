@@ -54,6 +54,29 @@ def index() -> FileResponse:
     return FileResponse(str(INDEX_HTML), media_type="text/html")
 
 
+_info_cache: dict = {"t": 0.0, "v": {}}
+
+
+@app.get("/api/info")
+def api_info() -> dict:
+    """Live serving state of the agent endpoint (cached 60s)."""
+    import time
+    if time.time() - _info_cache["t"] < 60 and _info_cache["v"]:
+        return _info_cache["v"]
+    name = os.getenv("FINSAGE_AGENT_ENDPOINT", "finsage_agent_endpoint")
+    out: dict = {"endpoint": name, "version": None, "ready": None}
+    try:
+        from backend import _get_workspace_client
+        ep = _get_workspace_client().serving_endpoints.get(name)
+        ents = (ep.config.served_entities if ep.config else None) or []
+        out["version"] = ents[0].entity_version if ents else None
+        out["ready"] = str(ep.state.ready) if ep.state else None
+    except Exception as exc:
+        out["error"] = str(exc)[:200]
+    _info_cache.update(t=time.time(), v=out)
+    return out
+
+
 @app.get("/healthz", include_in_schema=False)
 def healthz() -> dict:
     return {"ok": True, "agent_endpoint": os.getenv("FINSAGE_AGENT_ENDPOINT", "finsage_agent_endpoint")}

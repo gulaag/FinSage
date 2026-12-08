@@ -42,7 +42,7 @@
       <div class="fs-avatar">A</div>
       <div style="flex:1">
         <div class="name">Analyst</div>
-        <div class="plan">FinSage · v28</div>
+        <div class="plan">FinSage · <span class="fs-ver">v…</span></div>
       </div>
     </div>
   </aside>
@@ -133,7 +133,7 @@
           </button>
         </div>
         <div class="footer-row">
-          <span>FinSage · v28</span>
+          <span>FinSage · <span class="fs-ver">v…</span></span>
           <span class="mode"><span class="dot"></span>Deep Research</span>
           <span class="kbd">
             <span>↵ to send</span>
@@ -160,5 +160,13 @@
 </div>
 
 <script src="/static/finsage.js" defer></script>
+<script>
+(function(){
+  var v=null;
+  function paint(){ if(!v) return; document.querySelectorAll(".fs-ver").forEach(function(e){ if(e.textContent!==v) e.textContent=v; }); }
+  fetch("/api/info").then(function(r){return r.json();}).then(function(d){ if(d.version){ v="v"+d.version; paint(); } }).catch(function(){});
+  new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
