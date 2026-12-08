@@ -1,0 +1,12 @@
+{
+  "app": {
+    "resources": [
+      {"name": "sql-warehouse", "sql_warehouse": {"id": "c222bab9769cec3a", "permission": "CAN_USE"}},
+      {"name": "genie-space", "genie_space": {"name": "FinSage", "space_id": "01f1f2b80a001450a27e83fded02f5cc", "permission": "CAN_RUN"}},
+      {"name": "postgres", "postgres": {
+        "branch": "projects/finsage-reviews/branches/production",
+        "database": "projects/finsage-reviews/branches/production/databases/finsage",
+        "permission": "CAN_CONNECT_AND_CREATE"}}
+    ]
+  }
+}

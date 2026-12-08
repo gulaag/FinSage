@@ -7,6 +7,7 @@ SDK calls as JSON REST endpoints:
   GET  /static/*        — serves CSS / JS / fonts
   POST /api/genie/ask   — Genie Agent mode, streamed as server-sent events (genie_backend)
   GET  /api/chunk       — cited paragraph + its full filing section + lineage, by chunk_id
+  /api/reviews[...]     — analyst verdicts stored in Lakebase Postgres (review_backend)
   POST /api/ask         — legacy serving-endpoint agent (FINSAGE_BACKEND=agent)
   GET  /api/section     — wraps fetch_section_text(ticker, fy, ft, section) → {section_text}
   GET  /healthz         — liveness probe
@@ -29,6 +30,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import genie_backend
+import review_backend
 from backend import AgentResponse, fetch_metrics_row, fetch_section_text, query_agent
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s - %(message)s")
@@ -53,6 +55,7 @@ app = FastAPI(
 # ─────────────────────────────────────────────────────────────────────────────
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+app.include_router(review_backend.router)
 
 
 @app.get("/", include_in_schema=False)

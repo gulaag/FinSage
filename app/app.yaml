@@ -15,3 +15,5 @@ env:
     value: "finsage_agent_endpoint"
   - name: DATABRICKS_WAREHOUSE_ID
     valueFrom: sql-warehouse
+  - name: LAKEBASE_ENDPOINT
+    valueFrom: postgres

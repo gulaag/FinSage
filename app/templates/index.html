@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="ja">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FinSage — Research</title>
+  <title>FinSage — 米国株リサーチ</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131318'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-style='italic' font-size='20' fill='%23d9b478' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/finsage.css">
+  <link rel="stylesheet" href="/static/review.css">
 </head>
 <body>
 
@@ -19,17 +20,17 @@
         <div class="fs-brand-mark">S</div>
         <div class="fs-brand-name">Fin<em>Sage</em></div>
         <span class="fs-beta">Beta</span>
-        <button class="sidebar-collapse-btn" id="sidebarCollapse" title="Collapse sidebar">‹</button>
+        <button class="sidebar-collapse-btn" id="sidebarCollapse" title="サイドバーを閉じる">‹</button>
       </div>
 
       <button class="fs-new" id="newResearchBtn" type="button">
-        <span>＋ New research</span>
+        <span>＋ 新しいリサーチ</span>
         <span class="k">⌘N</span>
       </button>
 
       <div class="fs-search">
         <span>🔎</span>
-        <input type="text" placeholder="Search filings, threads…" />
+        <input type="text" placeholder="書類・スレッドを検索…" />
       </div>
 
       <div id="threadList">
@@ -41,14 +42,14 @@
     <div class="fs-foot">
       <div class="fs-avatar">A</div>
       <div style="flex:1">
-        <div class="name">Analyst</div>
+        <div class="name">アナリスト</div>
         <div class="plan">FinSage · <span class="fs-ver">v…</span></div>
       </div>
     </div>
   </aside>
 
   <!-- Floating re-expand button — visible only when sidebar collapsed -->
-  <button class="sidebar-toggle-floating" id="sidebarReopen" title="Show sidebar">S</button>
+  <button class="sidebar-toggle-floating" id="sidebarReopen" title="サイドバーを表示">S</button>
 
   <!-- ────── Main ────── -->
   <main class="main">
@@ -56,9 +57,9 @@
     <!-- Topbar -->
     <div class="fs-topbar">
       <div class="fs-crumbs">
-        <span>Threads</span>
+        <span>スレッド</span>
         <span class="sep">/</span>
-        <span class="cur" id="crumbCurrent">New research</span>
+        <span class="cur" id="crumbCurrent">新しいリサーチ</span>
       </div>
       <span class="fs-chip gold" id="topbarTicker" style="display:none">
         <span class="ticker"></span>
@@ -75,39 +76,39 @@
 
         <!-- Empty state hero — JS swaps this out once a question is asked -->
         <div class="fs-hero" id="hero">
-          <div class="eyebrow">SEC research, sourced</div>
-          <h1 class="title">Research financial filings <em>like a pro.</em></h1>
-          <p class="sub">Grounded SEC-filing intelligence over 30 publicly traded companies. Every number lands with a citation; every quote opens its filing.</p>
+          <div class="eyebrow">出典付きの米国株リサーチ</div>
+          <h1 class="title">その数字と主張を、<br><em>一次資料で確かめる。</em></h1>
+          <p class="sub">米国上場30社のSEC提出書類（10-K・10-Q）に基づくリサーチ。すべての数値に出典が付き、すべての引用は原文の段落まで遡れます。</p>
           <div class="trust">
-            <span class="pill"><b>30</b>&nbsp;&nbsp;companies</span>
+            <span class="pill"><b>30</b>&nbsp;社</span>
             <span class="pill"><b>FY2020 – FY2026</b></span>
-            <span class="pill"><b>SEC EDGAR</b>&nbsp;&nbsp;grounded</span>
+            <span class="pill"><b>SEC EDGAR</b>&nbsp;&nbsp;一次資料</span>
           </div>
-          <div class="sl">try a starter question</div>
+          <div class="sl">質問の例</div>
           <div class="examples">
-            <button class="fs-example" type="button" data-question="What was Apple's revenue in fiscal 2024?">
+            <button class="fs-example" type="button" data-question="Appleの2024年度の売上高は？">
               <span class="icon">$</span>
-              <span>What was Apple's revenue in fiscal 2024?</span>
+              <span>Appleの2024年度の売上高は？</span>
             </button>
-            <button class="fs-example" type="button" data-question="Compare the operating margin of Microsoft and Alphabet in fiscal 2023">
+            <button class="fs-example" type="button" data-question="MicrosoftとAlphabetの2023年度の営業利益率を比較して">
               <span class="icon">⇄</span>
-              <span>Compare the operating margin of Microsoft and Alphabet in fiscal 2023</span>
+              <span>MicrosoftとAlphabetの2023年度の営業利益率を比較して</span>
             </button>
-            <button class="fs-example" type="button" data-question="What supply chain risks does NVIDIA describe in its fiscal 2024 10-K?">
+            <button class="fs-example" type="button" data-question="NVIDIAの2024年度10-Kに書かれているサプライチェーンリスクは？">
               <span class="icon">△</span>
-              <span>What supply chain risks does NVIDIA describe in its fiscal 2024 10-K?</span>
+              <span>NVIDIAの2024年度10-Kに書かれているサプライチェーンリスクは？</span>
             </button>
-            <button class="fs-example" type="button" data-question="Why did Tesla's gross margin decline in fiscal 2023?">
+            <button class="fs-example" type="button" data-question="Teslaの2023年度の粗利益率が下がった理由は？">
               <span class="icon">?</span>
-              <span>Why did Tesla's gross margin decline in fiscal 2023?</span>
+              <span>Teslaの2023年度の粗利益率が下がった理由は？</span>
             </button>
-            <button class="fs-example" type="button" data-question="What was Amazon's revenue in Q3 of fiscal 2024?">
+            <button class="fs-example" type="button" data-question="Amazonの2024年度第3四半期の売上高は？">
               <span class="icon">Q</span>
-              <span>What was Amazon's revenue in Q3 of fiscal 2024?</span>
+              <span>Amazonの2024年度第3四半期の売上高は？</span>
             </button>
-            <button class="fs-example" type="button" data-question="Which technology companies spent the most on R&amp;D relative to revenue in fiscal 2024?">
+            <button class="fs-example" type="button" data-question="2024年度に売上高に対する研究開発費の比率が高いテクノロジー企業は？">
               <span class="icon">%</span>
-              <span>Which technology companies spent the most on R&amp;D relative to revenue in fiscal 2024?</span>
+              <span>2024年度に売上高に対する研究開発費の比率が高いテクノロジー企業は？</span>
             </button>
           </div>
         </div>
@@ -124,9 +125,9 @@
         <div class="ctx-row" id="composerCtx" style="display:none"></div>
         <div class="input-row">
           <textarea id="composerInput"
-                    placeholder="Ask anything across SEC filings — pull tables, compare periods, surface risks…"
+                    placeholder="SEC提出書類について質問 — 財務数値の比較、期間比較、リスクの確認など（日本語・英語に対応）"
                     rows="1"></textarea>
-          <button type="submit" class="fs-send" id="composerSend" title="Send (↵)">
+          <button type="submit" class="fs-send" id="composerSend" title="送信 (↵)">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 11.5L21 3l-7.5 18-2.5-7.5L3 11.5z"/>
             </svg>
@@ -134,10 +135,10 @@
         </div>
         <div class="footer-row">
           <span>FinSage · <span class="fs-ver">v…</span></span>
-          <span class="mode"><span class="dot"></span>Deep Research</span>
+          <span class="mode"><span class="dot"></span>エージェントモード</span>
           <span class="kbd">
-            <span>↵ to send</span>
-            <span>⇧↵ newline</span>
+            <span>↵ 送信</span>
+            <span>⇧↵ 改行</span>
           </span>
         </div>
       </form>
@@ -151,16 +152,17 @@
   <div class="fs-modal" role="dialog" aria-modal="true">
     <div class="fs-modal-head">
       <div class="badges" id="modalBadges"></div>
-      <button class="fs-modal-close" id="modalClose" type="button" aria-label="Close">✕</button>
+      <button class="fs-modal-close" id="modalClose" type="button" aria-label="閉じる">✕</button>
     </div>
     <div class="fs-modal-body" id="modalBody">
-      <div class="fs-modal-loading">Loading…</div>
+      <div class="fs-modal-loading">読み込み中…</div>
     </div>
   </div>
 </div>
 
 <script src="/static/finsage.js" defer></script>
 <script src="/static/genie.js" defer></script>
+<script src="/static/review.js" defer></script>
 <script>
 (function(){
   var v=null;

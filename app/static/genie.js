@@ -15,10 +15,10 @@ const GX = {
 };
 
 const GX_KIND_LABEL = {
-  metric_view: "Metric view",
-  filing_search: "UC function",
-  registry: "View",
-  directory: "Table",
+  metric_view: "メトリックビュー",
+  filing_search: "UC関数",
+  registry: "ビュー",
+  directory: "テーブル",
   sql: "SQL",
 };
 
@@ -80,7 +80,7 @@ async function dispatchGenie(cur, text, requestSeq) {
       }
     }
   } catch (err) {
-    if (cur.requestSeq === requestSeq) msg.error = `Genie request failed: ${err.message || err}`;
+    if (cur.requestSeq === requestSeq) msg.error = `Genieへのリクエストに失敗しました: ${err.message || err}`;
   } finally {
     if (cur.requestSeq === requestSeq) {
       msg.streaming = false;
@@ -146,9 +146,9 @@ function gxQuoteCore(q) {
 }
 
 function gxEngineTag(p) {
-  if (p.retrieval_engine === "vector_search") return `<span class="gx-engine vs" title="Retrieved by the Vector Search hybrid index">Vector Search</span>`;
-  if (p.retrieval_engine === "exact_fallback") return `<span class="gx-engine ex" title="Index returned too few rows in scope; exact embedding ranking filled the rest">exact fallback</span>`;
-  if (p.retrieval_engine === "exact") return `<span class="gx-engine ex" title="Exact embedding ranking within the requested company, year and section">semantic · exact</span>`;
+  if (p.retrieval_engine === "vector_search") return `<span class="gx-engine vs" title="Vector Searchのハイブリッドインデックスで検索">Vector Search</span>`;
+  if (p.retrieval_engine === "exact_fallback") return `<span class="gx-engine ex" title="インデックスの該当件数が不足したため、埋め込みの厳密ランキングで補完">厳密検索・補完</span>`;
+  if (p.retrieval_engine === "exact") return `<span class="gx-engine ex" title="指定した企業・年度・セクションの範囲内で埋め込みを厳密にランキング">セマンティック · 厳密</span>`;
   return p.relevance != null ? p.relevance.toFixed(3) : "";
 }
 
@@ -166,20 +166,20 @@ function gxInline(s, ctx) {
     const step = ctx.steps.find(st => st.statement_id === id);
     if (!step) return " ";
     const n = ctx.steps.indexOf(step) + 1;
-    return ` <span class="gx-ref" data-gx-call="${escapeHtml(step.call_id)}" data-exid="${ctx.exid}" title="Step ${n}: ${escapeHtml(step.title)}">${n}</span> `;
+    return ` <span class="gx-ref" data-gx-call="${escapeHtml(step.call_id)}" data-exid="${ctx.exid}" title="ステップ${n}: ${escapeHtml(step.title)}">${n}</span> `;
   });
   s = s.replace(/\\\[\[(\d+)\]\(([^)\s]+)\)\\\]|\[\[(\d+)\]\(([^)\s]+)\)\]/g, (m, n1, u1, n2, u2) => {
     const n = n1 || n2, url = (u1 || u2).replace(/&amp;/g, "&");
     const focus = (url.match(/gra_focus=([^&]+)/) || [])[1] || "";
     const step = ctx.steps.find(st => st.call_id === focus);
-    const title = step ? escapeHtml(step.title) : "Genie step";
+    const title = step ? escapeHtml(step.title) : "Genieのステップ";
     const label = step ? ctx.steps.indexOf(step) + 1 : n;
-    return `<span class="gx-ref" data-gx-call="${escapeHtml(focus)}" data-exid="${ctx.exid}" title="Step ${label}: ${title}">${label}</span>`;
+    return `<span class="gx-ref" data-gx-call="${escapeHtml(focus)}" data-exid="${ctx.exid}" title="ステップ${label}: ${title}">${label}</span>`;
   });
   s = s.replace(/\[([^\]\n]+?)\]\((https?:\/\/[^)\s]+)\)/g, (m, txt, url) =>
     `<a class="gx-link" href="${url}" target="_blank" rel="noopener">${txt}</a>`);
-  s = s.replace(/(^|[\s(])(https:\/\/www\.sec\.gov\/[^\s)<]+)/g, (m, pre, url) =>
-    `${pre}<a class="gx-link" href="${url}" target="_blank" rel="noopener">SEC EDGAR filing ↗</a>`);
+  s = s.replace(/(^|[\s(：:（「])(https:\/\/www\.sec\.gov\/[^\s)<（）「」、。]+)/g, (m, pre, url) =>
+    `${pre}<a class="gx-link" href="${url}" target="_blank" rel="noopener">SEC EDGAR 提出書類 ↗</a>`);
   s = s.replace(/\(?\bchunk[_ ]id[:\s]+([0-9a-f]{6,64})(?:…|\.\.\.)?\)?/gi, (m, id) => {
     const p = ctx.paragraphs.find(x => x.chunk_id.startsWith(id.toLowerCase()));
     if (!p) return "";
@@ -193,14 +193,18 @@ function gxInline(s, ctx) {
   s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
   s = s.replace(/\*\*([^*]+?)\*\*/g, "<strong>$1</strong>");
   s = s.replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>");
-  s = s.replace(/(&quot;|“)([^"“”]{40,}?)(&quot;|”)/g, (m, o, q) => {
-    const plain = gxUnescape(q);
+  // 「...」 / 『...』 holding Japanese text rather than an English filing quote is left as is.
+  const linkQuote = (m, q, open, close, cjk) => {
+    const plain = gxUnescape(q.replace(/<[^>]+>/g, ""));
     const core = gxNorm(gxQuoteCore(plain));
+    if (cjk && core.length < 20) return m;
     const hit = core.length >= 20 ? ctx.paragraphs.find(p => gxNorm(p.chunk_text).includes(core)) : null;
-    if (!hit) return `<span class="gx-quote">“${q}”</span>`;
+    if (!hit) return `<span class="gx-quote">${open}${q}${close}</span>`;
     const idx = ctx.quotes.push({ quote: plain, chunk_id: hit.chunk_id }) - 1;
-    return `<span class="gx-quote linked" data-gx-quote="${idx}" data-exid="${ctx.exid}" title="Open the source paragraph">“${q}”</span>`;
-  });
+    return `<span class="gx-quote linked" data-gx-quote="${idx}" data-exid="${ctx.exid}" title="原文の段落を開く">${open}${q}${close}</span>`;
+  };
+  s = s.replace(/(&quot;|“)([^"“”]{40,}?)(&quot;|”)/g, (m, o, q) => linkQuote(m, q, "“", "”", false));
+  s = s.replace(/([「『])([^「」『』\n]{20,}?)([」』])/g, (m, o, q, c) => linkQuote(m, q, o, c, true));
   return s;
 }
 
@@ -280,13 +284,13 @@ function gxMarkdown(text, ctx) {
 
 // ────── Trace panel ──────
 function gxStepResult(step, exid) {
-  if (step.status === "running") return `<div class="gx-running">Running on SQL warehouse…</div>`;
-  if (step.sql_error) return `<div class="gx-failed">This step failed on the SQL warehouse, so Genie had no rows from it:<br><code>${escapeHtml(step.sql_error.slice(0, 400))}</code></div>`;
-  if (step.enrich_error) return `<div class="gx-note">Result lookup failed: ${escapeHtml(step.enrich_error)}</div>`;
+  if (step.status === "running") return `<div class="gx-running">SQLウェアハウスで実行中…</div>`;
+  if (step.sql_error) return `<div class="gx-failed">このステップはSQLウェアハウスで失敗したため、Genieは結果を取得できませんでした:<br><code>${escapeHtml(step.sql_error.slice(0, 400))}</code></div>`;
+  if (step.enrich_error) return `<div class="gx-note">結果の取得に失敗しました: ${escapeHtml(step.enrich_error)}</div>`;
 
   if (step.kind === "filing_search") {
     const ps = step.paragraphs || [];
-    if (!ps.length) return `<div class="gx-note">No paragraphs matched.</div>`;
+    if (!ps.length) return `<div class="gx-note">該当する段落はありません。</div>`;
     return `<div class="gx-hits">${ps.map(p => `
       <button type="button" class="gx-hit" data-gx-open-chunk="${p.chunk_id}">
         <span class="r">#${p.rank ?? "–"}</span>
@@ -303,24 +307,24 @@ function gxStepResult(step, exid) {
     const shown = rows.slice(0, 12);
     html += `<div class="gx-table-wrap"><table class="gx-table compact"><thead><tr>${cols.map(c => `<th>${escapeHtml(c)}</th>`).join("")}</tr></thead>
       <tbody>${shown.map(r => `<tr>${r.map((v, i) => `<td>${escapeHtml(gxFmtCell(cols[i], v))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
-    if (rows.length > shown.length) html += `<div class="gx-note">${rows.length - shown.length} more rows</div>`;
+    if (rows.length > shown.length) html += `<div class="gx-note">ほか ${rows.length - shown.length} 行</div>`;
   } else if (step.preview) {
     html += `<pre class="gx-pre">${escapeHtml(step.preview)}</pre>`;
   } else {
-    html += `<div class="gx-note">No rows returned.</div>`;
+    html += `<div class="gx-note">結果は0行でした。</div>`;
   }
   if (step.kind === "metric_view" && step.lineage) {
     const files = step.source_filings || [];
     html += `
       <div class="gx-lineage">
-        <span class="k">Lineage</span>
+        <span class="k">リネージ</span>
         <code>${escapeHtml(step.asset)}</code><span class="arrow">←</span>
         <code>${escapeHtml(step.lineage.base_table)}</code><span class="arrow">←</span>
-        <span>${escapeHtml(step.lineage.origin)}</span>
+        <span>${escapeHtml(String(step.lineage.origin || "").replace("SEC XBRL company facts", "SEC XBRL 財務データ").replace(/(10-[KQ]) filings/, "$1 提出書類"))}</span>
       </div>
-      ${files.length ? `<div class="gx-filings"><span class="k">Filed in</span>${files.map(f => `
+      ${files.length ? `<div class="gx-filings"><span class="k">出典書類</span>${files.map(f => `
         <a class="gx-chip" href="${escapeHtml(f.sec_url)}" target="_blank" rel="noopener"
-           title="${escapeHtml(f.accession_number)} · filed ${escapeHtml(f.filing_date || "")}">
+           title="${escapeHtml(f.accession_number)} · 提出日 ${escapeHtml(f.filing_date || "")}">
           ${escapeHtml(f.ticker)} FY${f.fiscal_year}${f.fiscal_quarter ? " Q" + f.fiscal_quarter : ""} ${escapeHtml(f.filing_type)} ↗</a>`).join("")}
       </div>` : ""}`;
   }
@@ -332,8 +336,8 @@ function gxRenderTrace(msg, exid) {
   const running = msg.streaming;
   const elapsed = msg.elapsed_s != null ? `${msg.elapsed_s.toFixed(1)}s` : `${((Date.now() - msg.t0) / 1000).toFixed(0)}s`;
   const status = running
-    ? (steps.length ? `Working · step ${steps.length}` : "Genie is planning…")
-    : `${steps.length} step${steps.length !== 1 ? "s" : ""} · Genie Agent`;
+    ? (steps.length ? `実行中 · ステップ ${steps.length}` : "Genieが手順を計画中…")
+    : `${steps.length} ステップ · Genie エージェント`;
   const planHtml = (msg.plan || []).map(p => `
     <div class="fs-step gx-plan"><div class="fs-marker">◇</div><div class="body"><em>${escapeHtml(p)}</em></div><div class="ms"></div></div>`).join("");
   const stepsHtml = steps.map((s, i) => {
@@ -350,7 +354,7 @@ function gxRenderTrace(msg, exid) {
           ${s.asset ? `<code class="gx-asset">${escapeHtml(s.asset)}</code>` : ""}
         </div>
         <details class="gx-sql" data-gx-sql="${escapeHtml(s.call_id)}"${open}>
-          <summary>SQL Genie wrote${s.row_count != null && s.status !== "running" ? ` · ${s.row_count} row${s.row_count !== 1 ? "s" : ""}` : ""}</summary>
+          <summary>Genieが生成したSQL${s.row_count != null && s.status !== "running" ? ` · ${s.row_count} 行` : ""}</summary>
           <pre>${escapeHtml(s.sql)}</pre>
         </details>
         ${gxStepResult(s, exid)}
@@ -362,13 +366,13 @@ function gxRenderTrace(msg, exid) {
   return `
     <div class="fs-agent gx-trace${collapsed}" data-exid="${exid}">
       <div class="fs-agent-head" data-gx-toggle="${exid}">
-        <span class="fs-eyebrow" style="margin:0">How Genie answered</span>
+        <span class="fs-eyebrow" style="margin:0">Genieの回答プロセス</span>
         <span class="status"><span class="pulse${running ? "" : " done"}"></span>${escapeHtml(status)}</span>
         <span class="timing">${elapsed}</span>
         <span class="caret">▾</span>
       </div>
       <div class="fs-agent-body">${planHtml}${stepsHtml}${running && !steps.length && !(msg.plan || []).length ? `
-        <div class="fs-loading" style="padding:10px 16px"><span class="dots"><span></span><span></span><span></span></span>Connecting to Genie…</div>` : ""}</div>
+        <div class="fs-loading" style="padding:10px 16px"><span class="dots"><span></span><span></span><span></span></span>Genieに接続中…</div>` : ""}</div>
     </div>`;
 }
 
@@ -396,25 +400,25 @@ function gxRenderEvidence(paragraphs, citedIds, exid) {
       <div class="gx-para-head">
         <span class="badge">${escapeHtml(p.filing_type || "")}</span>
         <span class="lbl">${escapeHtml(gxLabel(p))}</span>
-        ${isCited ? `<span class="tag">quoted in answer</span>` : ""}
-        <span class="rel">${gxEngineTag(p)}${p.relevance != null ? ` · score ${p.relevance.toFixed(3)}` : ""}</span>
+        ${isCited ? `<span class="tag">回答で引用</span>` : ""}
+        <span class="rel">${gxEngineTag(p)}${p.relevance != null ? ` · スコア ${p.relevance.toFixed(3)}` : ""}</span>
       </div>
       <blockquote class="gx-para-text">${escapeHtml((p.chunk_text || "").replace(/\s+/g, " ").trim().slice(0, 460))}${(p.chunk_text || "").length > 460 ? "…" : ""}</blockquote>
       <div class="gx-para-foot">
-        <span class="id" title="Paragraph id (chunk_id)">${escapeHtml(p.filing_id)} · ¶${p.chunk_index ?? "?"}</span>
-        <span class="dates">period ${escapeHtml(p.period_end_date || "?")} · filed ${escapeHtml(p.filing_date || "?")}</span>
-        <button type="button" class="gx-btn" data-gx-open-chunk="${p.chunk_id}">View in filing</button>
-        <a class="gx-btn ghost" href="${escapeHtml(p.sec_url)}" target="_blank" rel="noopener">SEC EDGAR ↗</a>
+        <span class="id" title="段落ID（chunk_id）">${escapeHtml(p.filing_id)} · ¶${p.chunk_index ?? "?"}</span>
+        <span class="dates">対象期間末 ${escapeHtml(p.period_end_date || "?")} · 提出日 ${escapeHtml(p.filing_date || "?")}</span>
+        <button type="button" class="gx-btn" data-gx-open-chunk="${p.chunk_id}">書類内で表示</button>
+        <a class="gx-btn ghost" href="${escapeHtml(p.sec_url)}" target="_blank" rel="noopener">SEC EDGARで開く ↗</a>
       </div>
     </div>`;
   return `
     <div class="fs-h">
-      <h3>Source paragraphs</h3>
+      <h3>根拠となる原文段落</h3>
       <div class="rule"></div>
-      <span class="badge">${paragraphs.length} paragraph${paragraphs.length !== 1 ? "s" : ""} · ${filings.size} filing${filings.size !== 1 ? "s" : ""}</span>
+      <span class="badge">段落 ${paragraphs.length}件 · 書類 ${filings.size}件</span>
     </div>
     <div class="gx-evidence">${cited.map(p => card(p, true)).join("")}</div>
-    ${rest.length ? `<details class="gx-more"><summary>${cited.length ? "Also retrieved" : "Retrieved"} · ${rest.length}</summary>
+    ${rest.length ? `<details class="gx-more"><summary>${cited.length ? "その他の検索結果" : "検索結果"} · ${rest.length}件</summary>
       <div class="gx-evidence">${rest.map(p => card(p, false)).join("")}</div></details>` : ""}`;
 }
 
@@ -429,19 +433,20 @@ function renderGenieExchange(msg, exid) {
     const answerHtml = wrapInlineNumbers(gxMarkdown(msg.answer, ctx));
     const citedIds = new Set(GX.quotes[exid].map(q => q.chunk_id));
     if (!citedIds.size) {
-      const secLinks = msg.answer.match(/https:\/\/www\.sec\.gov\/[^)\s]+/g) || [];
+      const secLinks = msg.answer.match(/https:\/\/www\.sec\.gov\/[^)\s（）「」、。]+/g) || [];
       paragraphs.forEach(p => { if (secLinks.includes(p.sec_url)) citedIds.add(p.chunk_id); });
     }
     html += `
       <div class="fs-h">
-        <h3>Answer</h3>
+        <h3>回答</h3>
         <div class="rule"></div>
-        <span class="badge">Genie · FinSage space</span>
+        <span class="badge">Genie · FinSage スペース</span>
       </div>
       <div class="fs-prose gx-answer">${answerHtml}</div>
-      ${gxRenderEvidence(paragraphs, citedIds, exid)}`;
+      ${gxRenderEvidence(paragraphs, citedIds, exid)}
+      ${!msg.streaming && typeof gxRenderActions === "function" ? gxRenderActions(msg, exid) : ""}`;
   } else if (msg.streaming && (msg.steps || []).length) {
-    html += `<div class="fs-loading"><span class="dots"><span></span><span></span><span></span></span>Genie is writing the answer…</div>`;
+    html += `<div class="fs-loading"><span class="dots"><span></span><span></span><span></span></span>Genieが回答を作成中…</div>`;
   }
   return html;
 }
@@ -455,7 +460,7 @@ async function gxOpenParagraph(chunkId, quote) {
     <span class="fs-chip"><span class="ticker">${escapeHtml(q.filing_type || "")}</span></span>
     <span class="fs-chip"><span class="ticker">${escapeHtml(q.section_name || "")}</span></span>`;
   modalBadges.innerHTML = badges(p);
-  modalBody.innerHTML = `<div class="fs-modal-loading">Loading the filing section…</div>`;
+  modalBody.innerHTML = `<div class="fs-modal-loading">書類のセクションを読み込み中…</div>`;
   modalBackdrop.classList.add("open");
   try {
     const res = await fetch(`/api/chunk?chunk_id=${encodeURIComponent(chunkId)}`);
@@ -467,15 +472,15 @@ async function gxOpenParagraph(chunkId, quote) {
     const chunk = d.chunk_text || "";
     const head = `
       <div class="gx-modal-meta">
-        <div><span class="k">Company</span>${escapeHtml(d.company_name || d.ticker)}</div>
-        <div><span class="k">Filing</span><code>${escapeHtml(d.filing_id)}</code></div>
-        <div><span class="k">Accession</span><code>${escapeHtml(d.accession_number || "")}</code></div>
-        <div><span class="k">Period / filed</span>${escapeHtml(d.period_end_date || "?")} · ${escapeHtml(d.filing_date || "?")}</div>
-        <div><span class="k">Paragraph</span><code>¶${d.chunk_index ?? "?"} · ${escapeHtml(chunkId.slice(0, 12))}…</code></div>
-        <a class="gx-btn" href="${escapeHtml(d.sec_url)}" target="_blank" rel="noopener">Open original on SEC EDGAR ↗</a>
+        <div><span class="k">企業</span>${escapeHtml(d.company_name || d.ticker)}</div>
+        <div><span class="k">書類</span><code>${escapeHtml(d.filing_id)}</code></div>
+        <div><span class="k">受付番号</span><code>${escapeHtml(d.accession_number || "")}</code></div>
+        <div><span class="k">期間末 / 提出日</span>${escapeHtml(d.period_end_date || "?")} · ${escapeHtml(d.filing_date || "?")}</div>
+        <div><span class="k">段落</span><code>¶${d.chunk_index ?? "?"} · ${escapeHtml(chunkId.slice(0, 12))}…</code></div>
+        <a class="gx-btn" href="${escapeHtml(d.sec_url)}" target="_blank" rel="noopener">SEC EDGARで原文を開く ↗</a>
       </div>`;
     if (!section) {
-      modalBody.innerHTML = head + `<div class="gx-note">Full section text is unavailable; showing the cited paragraph.</div><p><mark>${escapeHtml(chunk)}</mark></p>`;
+      modalBody.innerHTML = head + `<div class="gx-note">セクション全文を取得できないため、引用段落のみを表示しています。</div><p><mark>${escapeHtml(chunk)}</mark></p>`;
       return;
     }
     const span = gxLocate(section, chunk);
@@ -499,7 +504,7 @@ async function gxOpenParagraph(chunkId, quote) {
       else if (inChunk) body += `<mark>${seg}</mark>`;
       else body += seg;
     }
-    const note = span ? "" : `<div class="gx-note">The paragraph could not be aligned inside the section; it is shown above the section text.</div><p><mark>${escapeHtml(chunk)}</mark></p>`;
+    const note = span ? "" : `<div class="gx-note">セクション内で段落の位置を特定できなかったため、本文の前に段落を表示しています。</div><p><mark>${escapeHtml(chunk)}</mark></p>`;
     modalBody.innerHTML = head + note + `<div class="gx-section">${body}</div>`;
     setTimeout(() => {
       const target = modalBody.querySelector("mark.gx-q") || modalBody.querySelector(".gx-section mark");
@@ -507,7 +512,7 @@ async function gxOpenParagraph(chunkId, quote) {
     }, 80);
   } catch (err) {
     if (reqSeq !== modalRequestSeq) return;
-    modalBody.innerHTML = `<div class="fs-modal-error">Could not load the paragraph: ${escapeHtml(err.message || String(err))}</div>`;
+    modalBody.innerHTML = `<div class="fs-modal-error">段落を読み込めませんでした: ${escapeHtml(err.message || String(err))}</div>`;
   }
 }
 

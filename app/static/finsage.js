@@ -27,6 +27,14 @@ const NAME_TO_TICKER = {
   cloudflare: "NET", nike: "NKE", nvidia: "NVDA", pfizer: "PFE",
   palantir: "PLTR", rivian: "RIVN", starbucks: "SBUX", snowflake: "SNOW",
   tesla: "TSLA", unitedhealth: "UNH", visa: "V", walmart: "WMT",
+  "アップル": "AAPL", "アッヴィ": "ABBV", "アマゾン": "AMZN", "バンク・オブ・アメリカ": "BAC",
+  "セールスフォース": "CRM", "データドッグ": "DDOG", "フォード": "F", "ゼネラル・モーターズ": "GM",
+  "アルファベット": "GOOGL", "グーグル": "GOOGL", "ゴールドマン": "GS", "ジョンソン・エンド・ジョンソン": "JNJ",
+  "jpモルガン": "JPM", "コカ・コーラ": "KO", "ルーシッド": "LCID", "マスターカード": "MA",
+  "マクドナルド": "MCD", "メルク": "MRK", "マイクロソフト": "MSFT", "クラウドフレア": "NET",
+  "ナイキ": "NKE", "エヌビディア": "NVDA", "ファイザー": "PFE", "パランティア": "PLTR",
+  "リビアン": "RIVN", "スターバックス": "SBUX", "スノーフレイク": "SNOW", "テスラ": "TSLA",
+  "ユナイテッドヘルス": "UNH", "ビザ": "V", "ウォルマート": "WMT",
 };
 
 // ────── DOM refs ──────
@@ -68,7 +76,7 @@ function makeThreadId() {
 function freshThread() {
   return {
     id: makeThreadId(),
-    title: "New research",
+    title: "新しいリサーチ",
     ticker: null,
     messages: [],
     createdAt: Date.now(),
@@ -166,7 +174,7 @@ function mdToHtml(text) {
 }
 
 function wrapInlineNumbers(html) {
-  const re = /(\$\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:B|M|K|bn|mn|billion|million|thousand|trillion))?)|(\d[\d,]*(?:\.\d+)?\s?%)|(\d[\d,]*(?:\.\d+)?\s?bps)/gi;
+  const re = /(\$\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:B|M|K|bn|mn|billion|million|thousand|trillion))?)|(\d[\d,]*(?:\.\d+)?\s?%)|(\d[\d,]*(?:\.\d+)?\s?bps)|(\d[\d,]*(?:\.\d+)?\s?(?:兆|億|万)ドル)/gi;
   const parts = html.split(/(<[^>]+>)/g);
   return parts.map(p => {
     if (p.startsWith("<")) return p;
@@ -653,7 +661,7 @@ function renderThread() {
     hero.style.display = "";
     thread.style.display = "none";
     thread.innerHTML = "";
-    crumbCurrent.textContent = "New research";
+    crumbCurrent.textContent = "新しいリサーチ";
     topbarTicker.style.display = "none";
     topbarStatus.style.display = "none";
     return;
@@ -673,7 +681,7 @@ function renderThread() {
   hero.style.display = "none";
   thread.style.display = "";
 
-  const now = new Date(cur.createdAt).toLocaleString("en-US", {
+  const now = new Date(cur.createdAt).toLocaleString("ja-JP", {
     month: "short", day: "numeric", year: "numeric",
     hour: "2-digit", minute: "2-digit", hour12: false,
   });
@@ -689,7 +697,7 @@ function renderThread() {
     const exid = `ex-${i}`;
     const qHtml = `
       <div class="fs-user-q">
-        <div class="fs-eyebrow">Question · ${now}</div>
+        <div class="fs-eyebrow">質問 · ${now}</div>
         <div class="fs-q-text">${italicizeEntity(ex.userMsg.content)}</div>
       </div>
     `;
@@ -700,7 +708,7 @@ function renderThread() {
       aHtml = `
         <div class="fs-loading">
           <span class="dots"><span></span><span></span><span></span></span>
-          FinSage is consulting the filings…
+          FinSageが提出書類を確認しています…
         </div>
       `;
     } else if (ex.asstMsg && ex.asstMsg.genie) {
@@ -746,7 +754,7 @@ function renderThread() {
     (asstMsg.steps || []).forEach(s => (s.paragraphs || []).forEach(p => filings.add(p.filing_id)));
     topbarStatus.style.display = filings.size ? "" : "none";
     topbarStatus.querySelector(".text").textContent =
-      `${filings.size} filing${filings.size !== 1 ? "s" : ""} cited`;
+      `引用書類 ${filings.size}件`;
   } else if (asstMsg && asstMsg.citations && asstMsg.citations.length) {
     const filings = new Set();
     asstMsg.citations.forEach(c =>
@@ -804,8 +812,8 @@ function renderSidebar() {
   const today = realThreads.map(t => {
     const ticker = t.ticker || "—";
     const isCurrent = t.id === state.currentThreadId;
-    const title = t.title || "New research";
-    const when = isCurrent ? "now" : new Date(t.createdAt).toLocaleTimeString("en-US", {
+    const title = t.title || "新しいリサーチ";
+    const when = isCurrent ? "現在" : new Date(t.createdAt).toLocaleTimeString("ja-JP", {
       hour: "2-digit", minute: "2-digit", hour12: false,
     });
     return `
@@ -817,20 +825,20 @@ function renderSidebar() {
   }).join("");
 
   const samples = `
-    <div class="fs-section">Sample threads</div>
-    <div class="fs-item">Apple Services growth & 10-K risks
-      <div class="meta"><span class="tag">AAPL</span> · sample</div>
+    <div class="fs-section">サンプル</div>
+    <div class="fs-item">Appleのサービス事業の成長と10-Kのリスク
+      <div class="meta"><span class="tag">AAPL</span> · サンプル</div>
     </div>
-    <div class="fs-item">NVIDIA supply chain exposure
-      <div class="meta"><span class="tag">NVDA</span> · sample</div>
+    <div class="fs-item">NVIDIAのサプライチェーンリスク
+      <div class="meta"><span class="tag">NVDA</span> · サンプル</div>
     </div>
-    <div class="fs-item">MSFT vs GOOGL operating margin walk
-      <div class="meta"><span class="tag">COMP</span> · sample</div>
+    <div class="fs-item">MSFTとGOOGLの営業利益率の比較
+      <div class="meta"><span class="tag">COMP</span> · サンプル</div>
     </div>
   `;
 
   threadList.innerHTML = `
-    <div class="fs-section">Today</div>
+    <div class="fs-section">今日</div>
     ${today}
     ${samples}
   `;

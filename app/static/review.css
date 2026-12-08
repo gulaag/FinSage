@@ -1,0 +1,152 @@
+/* FinSage analyst review workflow (review.js) — action bar, sidebar entry, レビュー一覧 view.
+ * Uses the design tokens declared in finsage.css. */
+
+/* ─── Sidebar entry ─── */
+.rv-nav {
+  margin: -4px 14px 12px; width: calc(100% - 28px);
+  display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+  background: transparent; border: 1px solid var(--hairline-soft); border-radius: 10px;
+  font-family: inherit; font-size: 13px; color: var(--text-dim); cursor: pointer; text-align: left;
+  transition: all .15s ease;
+}
+.rv-nav:hover { background: #14141a; color: var(--text); border-color: var(--hairline); }
+.rv-nav.active { color: var(--gold-2); border-color: rgba(201,162,106,.35); background: rgba(201,162,106,.06); }
+.rv-nav .i { color: var(--gold-2); }
+.rv-nav-count {
+  margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 999px; text-align: center;
+  font-family: var(--mono); font-size: 10px; color: var(--ink); background: var(--red);
+}
+
+/* ─── View switching: the list replaces hero + thread while open ─── */
+.rv-view { display: none; }
+.app.rv-open .rv-view { display: block; }
+.app.rv-open #hero, .app.rv-open #thread,
+.app.rv-open #topbarTicker, .app.rv-open #topbarStatus { display: none !important; }
+
+/* ─── Lakebase badge ─── */
+.rv-lakebase {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--blue); border: 1px solid rgba(122,166,201,.35); background: rgba(122,166,201,.07);
+  border-radius: 4px; padding: 2px 7px;
+}
+.rv-lakebase::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 6px var(--blue); }
+.rv-lakebase.big { font-size: 10.5px; padding: 3px 9px; }
+
+/* ─── Action bar under an answer ─── */
+.rv-h { margin-top: 30px; }
+.rv-bar {
+  padding: 14px 16px; background: #0d0d12; border: 1px solid var(--hairline-soft); border-radius: 12px;
+}
+.rv-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rv-btns { display: flex; gap: 8px; }
+.rv-status {
+  display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px;
+  font-family: var(--sans); font-size: 13px; color: var(--text-dim);
+  background: #111117; border: 1px solid var(--hairline); border-radius: 8px; cursor: pointer;
+  transition: all .15s ease;
+}
+.rv-status .i {
+  display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
+  font-size: 10px; font-weight: 600; border: 1px solid currentColor;
+}
+.rv-status.ok:hover, .rv-status.ok.on { color: var(--green); border-color: rgba(123,185,138,.5); background: rgba(123,185,138,.08); }
+.rv-status.follow:hover, .rv-status.follow.on { color: var(--gold-2); border-color: rgba(201,162,106,.55); background: rgba(201,162,106,.09); }
+.rv-status.on { font-weight: 500; }
+.rv-status.ok.on .i { background: var(--green); color: var(--ink); border-color: var(--green); }
+.rv-status.follow.on .i { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.rv-status:disabled { opacity: .55; cursor: progress; }
+.rv-note {
+  flex: 1; min-width: 220px; padding: 8px 11px;
+  background: #0a0a0e; border: 1px solid var(--hairline); border-radius: 8px;
+  color: var(--text); font-family: var(--sans); font-size: 13px; outline: none;
+}
+.rv-note:focus { border-color: var(--gold-soft); }
+.rv-note::placeholder { color: var(--muted); }
+.rv-save-note:disabled { opacity: .4; cursor: default; }
+.rv-foot { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.rv-save { font-family: var(--mono); font-size: 11px; color: var(--muted); display: inline-flex; align-items: center; gap: 7px; }
+.rv-save.ok { color: var(--green); }
+.rv-save.err { color: var(--red); }
+.rv-save.dirty { color: var(--gold-2); }
+.rv-spin {
+  width: 10px; height: 10px; border-radius: 50%;
+  border: 1.5px solid var(--hairline); border-top-color: var(--gold-2); animation: rv-spin .8s linear infinite;
+}
+@keyframes rv-spin { to { transform: rotate(360deg); } }
+.rv-open-list {
+  margin-left: auto; background: none; border: none; cursor: pointer; padding: 0;
+  font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+}
+.rv-open-list:hover { color: var(--gold-2); }
+
+/* ─── レビュー一覧 view ─── */
+.rv-view { padding: 34px 0 60px; }
+.rv-head { display: flex; align-items: flex-start; gap: 18px; }
+.rv-head > div { flex: 1; }
+.rv-title { font-family: var(--serif); font-weight: 400; font-size: 34px; letter-spacing: -.01em; margin: 4px 0 6px; color: var(--text); }
+.rv-sub { margin: 0; color: var(--text-dim); font-size: 13.5px; max-width: 640px; }
+.rv-refresh { margin-top: 8px; }
+.rv-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 14px; }
+.rv-meta code { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+.rv-meta .dim, .rv-view .dim { color: var(--muted); font-family: var(--mono); font-size: 10.5px; }
+.rv-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.rv-filter {
+  padding: 5px 12px; border-radius: 999px; border: 1px solid var(--hairline); background: #101015;
+  color: var(--text-dim); font-family: var(--sans); font-size: 12.5px; cursor: pointer;
+}
+.rv-filter b { font-family: var(--mono); font-weight: 500; margin-left: 4px; color: var(--text); }
+.rv-filter:hover { color: var(--text); }
+.rv-filter.on { border-color: rgba(201,162,106,.45); background: rgba(201,162,106,.08); color: var(--gold-2); }
+.rv-filter.ok.on { border-color: rgba(123,185,138,.5); background: rgba(123,185,138,.08); color: var(--green); }
+.rv-follow { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.rv-follow .k { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-right: 2px; }
+.rv-ticker {
+  display: inline-block; font-family: var(--mono); font-size: 11px; color: var(--gold-2);
+  border: 1px solid rgba(201,162,106,.3); border-radius: 4px; padding: 0 5px; margin: 0 4px 2px 0;
+}
+.rv-ticker b { color: var(--text); font-weight: 500; }
+.rv-empty {
+  padding: 28px; text-align: center; color: var(--text-dim);
+  border: 1px dashed var(--hairline); border-radius: 12px; background: #0c0c10;
+}
+.rv-table-wrap { overflow-x: auto; border: 1px solid var(--hairline-soft); border-radius: 12px; background: #0c0c10; }
+.rv-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rv-table th {
+  text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--hairline);
+  font-family: var(--mono); font-size: 9.5px; font-weight: 500; letter-spacing: .12em; color: var(--muted); white-space: nowrap;
+}
+.rv-table td { padding: 12px; border-bottom: 1px solid var(--hairline-soft); vertical-align: top; color: var(--text-dim); }
+.rv-table tr:last-child td { border-bottom: none; }
+.rv-table tbody tr:hover td { background: rgba(255,255,255,.012); }
+.rv-chip {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 3px 9px; border-radius: 999px; font-size: 12px; border: 1px solid var(--hairline);
+}
+.rv-chip .i { font-size: 10px; font-weight: 600; }
+.rv-chip.ok { color: var(--green); border-color: rgba(123,185,138,.45); background: rgba(123,185,138,.08); }
+.rv-chip.follow { color: var(--gold-2); border-color: rgba(201,162,106,.5); background: rgba(201,162,106,.09); }
+.rv-tk { white-space: nowrap; }
+.rv-fy { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+.rv-q { min-width: 240px; }
+.rv-q .q { color: var(--text); }
+.rv-q .a { margin-top: 5px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.rv-n { min-width: 140px; max-width: 220px; color: var(--text); }
+.rv-ev { min-width: 190px; }
+.rv-para {
+  display: inline-block; margin: 0 4px 4px 0; padding: 2px 7px; cursor: pointer;
+  font-family: var(--mono); font-size: 10.5px; color: var(--text);
+  background: rgba(201,162,106,.07); border: 1px solid rgba(201,162,106,.3); border-radius: 4px;
+}
+.rv-para:hover { background: rgba(201,162,106,.16); }
+.rv-more { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+.rv-links { margin-top: 2px; }
+.rv-edgar { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--gold-2); text-decoration: none; }
+.rv-edgar:hover { text-decoration: underline; }
+.rv-thread {
+  margin-top: 6px; padding: 0; background: none; border: none; cursor: pointer;
+  font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+}
+.rv-thread:hover { color: var(--gold-2); }
+.rv-t { min-width: 96px; font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+.rv-t .dim { white-space: normal; overflow-wrap: anywhere; }

@@ -242,6 +242,18 @@ def _tickers_in_sql(sql: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def _years_in_sql(sql: str) -> list[int]:
+    """Fiscal years a query pins with `fiscal_year = N` / `IN (...)`, for rows that don't select it."""
+    s = (sql or "").replace("`", "")
+    found: list[int] = []
+    for m in re.finditer(r"\bfiscal_year\s*(?:=\s*(\d{4})\b|IN\s*\(([^)]*)\))", s, flags=re.IGNORECASE):
+        if m.group(1):
+            found.append(int(m.group(1)))
+        else:
+            found.extend(int(y) for y in re.findall(r"\b(\d{4})\b", m.group(2)))
+    return list(dict.fromkeys(found))
+
+
 def _enrich_step(step: dict[str, Any], statement_id: Optional[str]) -> dict[str, Any]:
     cols, rows, sql_error = fetch_statement_rows(statement_id) if statement_id else ([], [], None)
     out: dict[str, Any] = {"columns": cols, "rows": rows, "row_count": len(rows)}
@@ -273,9 +285,12 @@ def _enrich_step(step: dict[str, Any], statement_id: Optional[str]) -> dict[str,
         is_q = lin.get("filing_type") == "10-Q"
         sql_tickers = _tickers_in_sql(step.get("sql", ""))
         default_tk = sql_tickers[0] if len(sql_tickers) == 1 else ""
+        sql_years = _years_in_sql(step.get("sql", ""))
+        default_fy = sql_years[0] if len(sql_years) == 1 else None
         pairs = []
         for r in records:
-            tk, fy = (r.get("ticker") or default_tk).upper(), _as_int(r.get("fiscal_year"))
+            tk = (r.get("ticker") or default_tk).upper()
+            fy = _as_int(r.get("fiscal_year")) if r.get("fiscal_year") not in (None, "") else default_fy
             fq = _as_int(r.get("fiscal_quarter")) if is_q else None
             if tk and fy:
                 pairs.append((tk, fy, fq))
@@ -348,7 +363,7 @@ def stream_answer(question: str, conversation_id: Optional[str] = None) -> Itera
                     if not answered:
                         for it in final.get("output") or []:
                             if it.get("type") == "message":
-                                text = "".join(c.get("text", "") for c in it.get("content") or [] if isinstance(c, dict))
+                                text = "\n\n".join(c.get("text", "") for c in it.get("content") or [] if isinstance(c, dict))
                                 if text:
                                     answered = True
                                     yield {"type": "answer", "text": text}
@@ -402,7 +417,7 @@ def stream_answer(question: str, conversation_id: Optional[str] = None) -> Itera
                     yield {"type": "step_done", "step": step}
 
                 elif itype == "message" and done:
-                    text = "".join(c.get("text", "") for c in item.get("content") or [] if isinstance(c, dict))
+                    text = "\n\n".join(c.get("text", "") for c in item.get("content") or [] if isinstance(c, dict))
                     if text:
                         answered = True
                         yield {"type": "answer", "text": text}
